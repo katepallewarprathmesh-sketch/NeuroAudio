@@ -15,7 +15,8 @@ audio → preprocess → log-Mel/MFCC → spike encoding → SNN | ANN → metri
 
 ```bash
 pip install -e ".[snn,viz]"
-python tools/download_esc50.py --root data/esc50
+python tools/download_esc50.py --root data/esc50    # fetches ESC-50 (~810 MB) + metadata
+python tools/cache_features.py --data data/esc50    # optional: pre-extract features once
 
 neuroaudio train --arch snn --encoder latency --epochs 50 --data data/esc50
 neuroaudio predict runs/<run_dir> sample.wav
@@ -68,7 +69,16 @@ Per-run numbers: [`runs/comparison.md`](runs/comparison.md) ·
 Public API: `neuroaudio.api` (`AudioClassifier`, `EvalResult`, `DatasetRegistry`).
 Everything under `_core/` is internal.
 
-## Data split
+## Data
+
+ESC-50 is **not** part of this repository (~810 MB, CC BY-NC 3.0). Keep it outside
+the project tree — the tools take any path:
+
+```bash
+python tools/download_esc50.py --root ../data/esc50        # download all 2000 clips
+python tools/cache_features.py --data ../data/esc50        # optional feature cache
+export NEUROAUDIO_DATA=../data/esc50                       # optional: used by the tests
+```
 
 | split | folds | clips |
 |---|---|---|
@@ -77,7 +87,8 @@ Everything under `_core/` is internal.
 | test | 5 | 400 |
 
 No clip overlap (`Split.audit()`). Feature stats, encoder ranges and SNN
-calibration are fitted on training clips only.
+calibration are fitted on training clips only. Preprocessing parameters
+(22 050 Hz, mono, peak norm, 5.0 s) live in `_core/audio/preprocessing.py`.
 
 ## Spike encoders
 
