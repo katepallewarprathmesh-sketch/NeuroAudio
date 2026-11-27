@@ -4,144 +4,146 @@
     "1-100032-A-0.wav",
     "1-100038-A-14.wav",
     "1-100210-A-36.wav",
-    "1-100210-B-36.wav"
+    "1-100210-B-36.wav",
+    "1-101296-A-19.wav",
+    "1-101296-B-19.wav"
   ],
   "feature_config": {
     "kind": "logmel",
     "n_mels": 64
   },
-  "steps": 40,
+  "steps": 50,
   "encoders": {
     "native:rate": {
       "shape": [
-        4,
-        40,
+        6,
+        50,
         64
       ],
       "neurons": 64,
       "roundtrip_ok": true,
-      "total_spikes": 5619.0,
-      "mean_spikes_per_sample": 1404.75,
-      "density": 0.54873046875,
-      "firing_rate": 0.54873046875
+      "total_spikes": 10114.0,
+      "mean_spikes_per_sample": 1685.6666666666667,
+      "density": 0.5267708333333333,
+      "firing_rate": 0.5267708333333333
     },
     "native:latency": {
       "shape": [
-        4,
-        40,
+        6,
+        50,
         512
       ],
       "neurons": 512,
       "roundtrip_ok": true,
-      "total_spikes": 2048.0,
+      "total_spikes": 3072.0,
       "mean_spikes_per_sample": 512.0,
-      "density": 0.025,
-      "firing_rate": 0.025
+      "density": 0.02,
+      "firing_rate": 0.02
     },
     "native:population": {
       "shape": [
-        4,
-        40,
+        6,
+        50,
         512
       ],
       "neurons": 512,
       "roundtrip_ok": true,
-      "total_spikes": 23440.0,
-      "mean_spikes_per_sample": 5860.0,
-      "density": 0.2861328125,
-      "firing_rate": 0.2861328125
+      "total_spikes": 45924.0,
+      "mean_spikes_per_sample": 7654.0,
+      "density": 0.298984375,
+      "firing_rate": 0.298984375
     },
     "native:delta": {
       "shape": [
-        4,
-        40,
+        6,
+        50,
         128
       ],
       "neurons": 128,
       "roundtrip_ok": true,
-      "total_spikes": 7392.0,
-      "mean_spikes_per_sample": 1848.0,
-      "density": 0.3609375,
-      "firing_rate": 0.3609375
+      "total_spikes": 15668.0,
+      "mean_spikes_per_sample": 2611.3333333333335,
+      "density": 0.40802083333333333,
+      "firing_rate": 0.40802083333333333
     },
     "native:threshold": {
       "shape": [
-        4,
-        40,
+        6,
+        50,
         64
       ],
       "neurons": 64,
       "roundtrip_ok": true,
-      "total_spikes": 234.0,
-      "mean_spikes_per_sample": 58.5,
-      "density": 0.0228515625,
-      "firing_rate": 0.0228515625
+      "total_spikes": 421.0,
+      "mean_spikes_per_sample": 70.16666666666667,
+      "density": 0.021927083333333333,
+      "firing_rate": 0.021927083333333333
     },
     "sensor2spike:rate": {
       "shape": [
-        4,
-        40,
+        6,
+        50,
         64
       ],
       "neurons": 64,
       "roundtrip_ok": true,
-      "total_spikes": 10240.0,
-      "mean_spikes_per_sample": 2560.0,
+      "total_spikes": 19200.0,
+      "mean_spikes_per_sample": 3200.0,
       "density": 1.0,
       "firing_rate": 1.0
     },
     "sensor2spike:latency": {
       "shape": [
-        4,
-        40,
+        6,
+        50,
         1024
       ],
       "neurons": 1024,
       "roundtrip_ok": true,
-      "total_spikes": 163840.0,
-      "mean_spikes_per_sample": 40960.0,
+      "total_spikes": 307200.0,
+      "mean_spikes_per_sample": 51200.0,
       "density": 1.0,
       "firing_rate": 1.0
     },
     "sensor2spike:population": {
       "shape": [
-        4,
-        40,
+        6,
+        50,
         1024
       ],
       "neurons": 1024,
       "roundtrip_ok": true,
-      "total_spikes": 102393.0,
-      "mean_spikes_per_sample": 25598.25,
-      "density": 0.624957275390625,
-      "firing_rate": 0.624957275390625
+      "total_spikes": 182238.0,
+      "mean_spikes_per_sample": 30373.0,
+      "density": 0.59322265625,
+      "firing_rate": 0.59322265625
     },
     "sensor2spike:delta": {
       "shape": [
-        4,
-        40,
+        6,
+        50,
         128
       ],
       "neurons": 128,
       "roundtrip_ok": true,
-      "total_spikes": 349.0,
-      "mean_spikes_per_sample": 87.25,
-      "density": 0.017041015625,
-      "firing_rate": 0.017041015625
+      "total_spikes": 819.0,
+      "mean_spikes_per_sample": 136.5,
+      "density": 0.021328125,
+      "firing_rate": 0.021328125
     },
     "sensor2spike:threshold": {
       "shape": [
-        4,
-        40,
+        6,
+        50,
         64
       ],
       "neurons": 64,
       "roundtrip_ok": true,
-      "total_spikes": 254.0,
-      "mean_spikes_per_sample": 63.5,
-      "density": 0.0248046875,
-      "firing_rate": 0.0248046875
+      "total_spikes": 384.0,
+      "mean_spikes_per_sample": 64.0,
+      "density": 0.02,
+      "firing_rate": 0.02
     }
   },
-  "note": "Sensor2Spike is a third-party NumPy sensor-to-spike library (github.com/katepallewarprathmesh-sketch/sensor2spike), not an Innatera product; it is used here through neuroaudio's stable encoder interface."
+  "note": "Sensor2Spike is a standalone NumPy sensor-to-spike library (github.com/katepallewarprathmesh-sketch/sensor2spike) integrated through neuroaudio's encoder interface."
 }

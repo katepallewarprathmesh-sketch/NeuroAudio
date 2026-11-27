@@ -45,16 +45,17 @@
 * **Activity counters are labelled as such.** SynOps and neuron updates are
   analytical counts from the simulated activity, and the NeuroBench export
   carries `energy: null`; no energy claim is made anywhere.
-* **Optional integrations stay optional.** Sensor2Spike is a third-party NumPy
-  package wired through the encoder interface, and nothing depends on gated
-  vendor SDKs.
+* **Optional integrations stay optional.** Sensor2Spike is a standalone NumPy
+  package wired through the encoder interface, so a missing integration never
+  blocks training, evaluation or inference.
 
 ## Possible next steps
 
 1. Convolutional feature front-end (or event-frame CNN) shared by ANN and SNN.
 2. Recurrent (LIF) layers with learned time constants and BPTT truncation.
 3. Fixed-point/quantised SNN inference (`RoundAndClamp`-style) to quantify
-   accuracy loss at 8-bit weights, mirroring a Talamo deployment step.
+   accuracy loss at 8-bit weights, the step most neuromorphic deployments take
+   before silicon.
 4. Larger budgets: 50+ epochs, latency/rate sweeps, per-class error analysis.
-5. Talamo backend (if dev-portal credentials are provided) behind the existing
-   `SNNModel` interface.
+5. A hardware-backed deployment backend behind the existing `SNNModel`
+   interface, so simulated and on-silicon runs stay one-line interchangeable.

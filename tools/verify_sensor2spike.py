@@ -88,9 +88,9 @@ def main(argv: list[str] | None = None) -> int:
         "feature_config": {"kind": "logmel", "n_mels": 64},
         "steps": args.steps,
         "encoders": rows,
-        "note": "Sensor2Spike is a third-party NumPy sensor-to-spike library "
-                "(github.com/katepallewarprathmesh-sketch/sensor2spike), not an Innatera product; "
-                "it is used here through neuroaudio's stable encoder interface.",
+        "note": "Sensor2Spike is a standalone NumPy sensor-to-spike library "
+                "(github.com/katepallewarprathmesh-sketch/sensor2spike) integrated through "
+                "neuroaudio's encoder interface.",
     }
     out.write_text(json.dumps(payload, indent=2))
     print(f"wrote {out}")
