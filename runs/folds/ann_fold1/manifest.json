@@ -63,6 +63,7 @@
     "duration": 5.0
   },
   "encoder_config": null,
+  "transform": "none",
   "model_config": {
     "kind": "mlp",
     "input_dim": 13824,
@@ -221,8 +222,8 @@
     "target_peak": 0.95
   },
   "metrics": {
-    "best_val_acc": 0.316,
-    "best_epoch": 35
+    "best_val_acc": 0.276,
+    "best_epoch": 31
   },
   "extra": {
     "dataset": {
@@ -257,11 +258,11 @@
       "num_classes": 50
     },
     "train_info": {
-      "best_epoch": 35,
-      "best_val_acc": 0.316,
-      "best_val_loss": 2.8282372436523437,
+      "best_epoch": 31,
+      "best_val_acc": 0.276,
+      "best_val_loss": 2.9764541015625,
       "epochs_run": 40,
-      "train_seconds": 16.65,
+      "train_seconds": 18.95,
       "device": "cpu"
     },
     "train_config": {
@@ -281,8 +282,9 @@
       "log_every": 1
     },
     "encoder_config": null,
+    "transform": "none",
     "seed": 0,
     "calibration": null
   },
-  "created": "2026-11-27T13:59:10"
+  "created": "2026-11-27T16:59:35"
 }

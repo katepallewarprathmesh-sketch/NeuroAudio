@@ -124,3 +124,16 @@ def test_numeric_stability_of_normalisation():
     enc = RateEncoder(steps=4).fit(np.zeros((2, 3, 5), np.float32))  # constant input
     out = enc.encode(np.zeros((2, 3, 5), np.float32))
     assert np.isfinite(out).all() and out.sum() == 0
+
+
+def test_prediction_margin_and_calibrated_confidence():
+    from neuroaudio._core.inference.classifier import Prediction
+
+    probs = np.array([0.1, 0.6, 0.3], dtype=np.float32)
+    pred = Prediction(label="b", confidence=0.6, index=1, logits=probs,
+                      probabilities=probs, latency_ms=1.0)
+    assert pred.margin == pytest.approx(0.3, abs=1e-6)
+    assert 0.0 <= pred.calibrated_confidence <= 1.0
+    sure = Prediction(label="a", confidence=0.99, index=0, logits=probs,
+                      probabilities=np.array([0.99, 0.005, 0.005]), latency_ms=1.0)
+    assert sure.margin > pred.margin

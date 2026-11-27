@@ -1,19 +1,25 @@
-# Experiment artefacts
+# runs/ — experiment evidence
 
-Aggregate results of the CPU-based ANN/SNN study, kept in the repository so the
-numbers in the top-level README can be reviewed without re-running anything.
+JSON + PNG only; model weights (`*.pt`) are excluded by `.gitignore` and are
+reproduced by re-running `tools/`.
 
-| path | what |
+| path | content |
 |---|---|
-| `summary.json` | every run of the default-protocol sweep |
-| `comparison.md` | ANN vs SNN and encoder-vs-encoder table |
-| `neurobench.json` | NeuroBench-style records (`energy: null` by design) |
-| `streaming.json` | windowed-inference accuracy, stability, latency |
-| `sensor2spike.json` | encoder-interface verification for the Sensor2Spike adapter |
-| `folds/`, `folds_population/` | 5-fold cross-validation summaries and per-fold reports |
-| `<tag>/` | one run: `manifest.json`, `history.json`, `dataset.json`, `experiment.json`, `results/<split>.json` and plots |
+| `summary.json` | per-run metrics for every model in the protocol sweep |
+| `comparison.md` | one table, all six runs (auto-generated) |
+| `neurobench.json` | NeuroBench-style records (`energy: null` — no energy claims) |
+| `streaming.json` | streaming benchmark: whole-clip vs window vote vs posterior, fidelity, latency |
+| `<run>/manifest.json` | exact configuration of that checkpoint (features, encoder, transform, seed) |
+| `<run>/experiment.{json,md}`, `*.png` | metrics, confusion matrix, training curves |
+| `folds/fold_table.md` | 5-fold cross-validation summary |
+| `folds/<arch>_fold<k>/` | per-fold run artefacts |
+| `sensor2spike.json` | adapter round-trip evidence for all ten codings |
 
-Model weights (`model.pt`) are git-ignored: they are 0.06-14 MB each and every
-one of them is reproducible with `tools/run_experiments.py` or
-`tools/run_fold_experiments.py` (both resume from `summary.json`). A single small
-checkpoint, `snn_rate/model.pt`, is the one used by the `predict` example.
+Reproduce:
+
+```bash
+python tools/run_experiments.py      --data ../data/esc50 --out runs
+python tools/run_fold_experiments.py --data ../data/esc50 --out runs/folds --epochs 40
+python tools/run_streaming_eval.py   --checkpoint runs/folds/snn_fold5 --data ../data/esc50
+python tools/verify_sensor2spike.py
+```

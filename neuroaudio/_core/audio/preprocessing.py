@@ -38,8 +38,25 @@ class PreprocessConfig:
         return asdict(self)
 
 
+def _to_mono(y: np.ndarray, mono: bool = True) -> np.ndarray:
+    """Downmix (channels, samples) / (samples, channels) input to mono."""
+    y = np.asarray(y, dtype=np.float32)
+    if y.ndim == 1:
+        return y
+    if y.ndim != 2:
+        return y.reshape(-1)
+    # librosa and soundfile disagree on channel order: average the short axis.
+    axis = 0 if y.shape[0] <= y.shape[1] else 1
+    return y.mean(axis=axis, dtype=np.float32) if mono else y
+
+
 def load_audio(path: str | Path, cfg: PreprocessConfig | None = None) -> np.ndarray:
-    """Read any supported audio file into a float32 mono array at ``cfg.sample_rate``."""
+    """Read any supported audio file into a float32 mono array at ``cfg.sample_rate``.
+
+    Stereo and multi-channel files are downmixed, resampling is done by librosa,
+    and any failure (corrupt file, unsupported codec, NaN samples) raises
+    :class:`AudioValidationError` instead of leaking a decoder-specific error.
+    """
     cfg = cfg or PreprocessConfig()
     path = Path(path)
     if not path.exists():
@@ -50,6 +67,7 @@ def load_audio(path: str | Path, cfg: PreprocessConfig | None = None) -> np.ndar
         y, _ = librosa.load(str(path), sr=cfg.sample_rate, mono=cfg.mono, dtype=np.float32)
     except Exception as exc:  # noqa: BLE001
         raise AudioValidationError(f"Could not decode {path}: {exc}") from exc
+    y = _to_mono(y, mono=cfg.mono)
     if y.size == 0:
         raise AudioValidationError(f"{path} decoded to zero samples.")
     if not np.all(np.isfinite(y)):

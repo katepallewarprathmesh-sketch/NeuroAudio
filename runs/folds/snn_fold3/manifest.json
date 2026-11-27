@@ -63,14 +63,16 @@
     "duration": 5.0
   },
   "encoder_config": {
-    "encoder": "rate",
+    "encoder": "population",
     "steps": 100,
     "seed": 0,
-    "mode": "deterministic",
-    "gain": 1.0
+    "neurons_per_channel": 8,
+    "sigma": 0.15,
+    "mode": "deterministic"
   },
+  "transform": "none",
   "model_config": {
-    "input_dim": 16,
+    "input_dim": 128,
     "num_classes": 50,
     "hidden": [
       256,
@@ -226,8 +228,8 @@
     "target_peak": 0.95
   },
   "metrics": {
-    "best_val_acc": 0.244,
-    "best_epoch": 34
+    "best_val_acc": 0.432,
+    "best_epoch": 36
   },
   "extra": {
     "dataset": {
@@ -262,11 +264,11 @@
       "num_classes": 50
     },
     "train_info": {
-      "best_epoch": 34,
-      "best_val_acc": 0.244,
-      "best_val_loss": 2.9357781982421876,
+      "best_epoch": 36,
+      "best_val_acc": 0.432,
+      "best_val_loss": 2.3268348388671876,
       "epochs_run": 40,
-      "train_seconds": 297.47,
+      "train_seconds": 357.59,
       "device": "cpu"
     },
     "train_config": {
@@ -286,18 +288,20 @@
       "log_every": 1
     },
     "encoder_config": {
-      "encoder": "rate",
-      "steps": 100
+      "encoder": "population",
+      "steps": 100,
+      "neurons_per_channel": 8
     },
+    "transform": "none",
     "seed": 0,
     "calibration": {
-      "layer0_scale": 0.497481968063273,
-      "layer0_rate": 0.15033416748046874,
-      "layer1_scale": 0.21120637916056356,
-      "layer1_rate": 0.1498992919921875,
-      "layer2_scale": 0.18330891791439602,
-      "layer2_rate": 0.1002109375
+      "layer0_scale": 0.14672492839824994,
+      "layer0_rate": 0.15005950927734374,
+      "layer1_scale": 0.1974286410845586,
+      "layer1_rate": 0.1499847412109375,
+      "layer2_scale": 0.2229176885880317,
+      "layer2_rate": 0.099640625
     }
   },
-  "created": "2026-11-27T14:16:39"
+  "created": "2026-11-27T17:20:44"
 }

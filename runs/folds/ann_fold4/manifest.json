@@ -63,6 +63,7 @@
     "duration": 5.0
   },
   "encoder_config": null,
+  "transform": "none",
   "model_config": {
     "kind": "mlp",
     "input_dim": 13824,
@@ -261,7 +262,7 @@
       "best_val_acc": 0.3,
       "best_val_loss": 2.8650714721679686,
       "epochs_run": 40,
-      "train_seconds": 18.89,
+      "train_seconds": 20.81,
       "device": "cpu"
     },
     "train_config": {
@@ -281,8 +282,9 @@
       "log_every": 1
     },
     "encoder_config": null,
+    "transform": "none",
     "seed": 0,
     "calibration": null
   },
-  "created": "2026-11-27T14:00:36"
+  "created": "2026-11-27T17:01:14"
 }

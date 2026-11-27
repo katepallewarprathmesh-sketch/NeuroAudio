@@ -21,7 +21,7 @@
     "patience": 20
   },
   "parameters": 28023,
-  "train_seconds": 446.4,
+  "train_seconds": 68.5,
   "history": {
     "train_loss": [
       3.84184344291687,
@@ -117,7 +117,7 @@
     "best_val_acc": 0.3,
     "best_val_loss": 2.8160624504089355,
     "epochs_run": 20,
-    "train_seconds": 419.25,
+    "train_seconds": 55.16,
     "device": "cpu"
   },
   "calibration": {
@@ -138,12 +138,12 @@
       "compute": {
         "input": "1200 samples",
         "inference_latency": {
-          "mean_ms": 1.1459,
-          "batch_total_ms": 1375.05,
-          "throughput_samples_per_s": 872.69,
+          "mean_ms": 1.2301,
+          "batch_total_ms": 1476.14,
+          "throughput_samples_per_s": 812.93,
           "note": "feature extraction and spike encoding excluded (measured separately)"
         },
-        "peak_rss_mb": 1017.2
+        "peak_rss_mb": 911.9
       },
       "footprint": {
         "parameters": 28023,
@@ -3079,12 +3079,12 @@
       "compute": {
         "input": "400 samples",
         "inference_latency": {
-          "mean_ms": 1.1321,
-          "batch_total_ms": 452.85,
-          "throughput_samples_per_s": 883.29,
+          "mean_ms": 1.2445,
+          "batch_total_ms": 497.81,
+          "throughput_samples_per_s": 803.52,
           "note": "feature extraction and spike encoding excluded (measured separately)"
         },
-        "peak_rss_mb": 1017.2
+        "peak_rss_mb": 911.9
       },
       "footprint": {
         "parameters": 28023,
@@ -6020,12 +6020,12 @@
       "compute": {
         "input": "400 samples",
         "inference_latency": {
-          "mean_ms": 1.2102,
-          "batch_total_ms": 484.06,
-          "throughput_samples_per_s": 826.34,
+          "mean_ms": 1.344,
+          "batch_total_ms": 537.61,
+          "throughput_samples_per_s": 744.03,
           "note": "feature extraction and spike encoding excluded (measured separately)"
         },
-        "peak_rss_mb": 1017.2
+        "peak_rss_mb": 911.9
       },
       "footprint": {
         "parameters": 28023,

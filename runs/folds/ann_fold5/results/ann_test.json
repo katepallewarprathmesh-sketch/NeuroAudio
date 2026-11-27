@@ -45,6 +45,7 @@
     "duration": 5.0
   },
   "encoder_config": null,
+  "transform": "none",
   "normalization": {
     "mean": [
       -22.461124420166016,
@@ -200,7 +201,7 @@
     "best_val_acc": 0.348,
     "best_val_loss": 2.7170502319335936,
     "epochs_run": 40,
-    "train_seconds": 17.25,
+    "train_seconds": 19.94,
     "device": "cpu"
   },
   "training_config": {
@@ -238,12 +239,12 @@
   "compute": {
     "input": "400 samples",
     "inference_latency": {
-      "mean_ms": 0.0754,
-      "batch_total_ms": 30.16,
-      "throughput_samples_per_s": 13264.27,
+      "mean_ms": 0.0773,
+      "batch_total_ms": 30.93,
+      "throughput_samples_per_s": 12931.57,
       "note": "feature extraction and spike encoding excluded (measured separately)"
     },
-    "peak_rss_mb": 897.6
+    "peak_rss_mb": 877.1
   },
   "probabilities_summary": {
     "mean_confidence": 0.3201

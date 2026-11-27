@@ -6,7 +6,7 @@
   "dataset": {
     "name": "esc50",
     "version": "ESC-50 (github.com/karolpiczak/ESC-50, master)",
-    "root": "/home/user/data/esc50",
+    "root": "/home/user/.cache/neuroaudio/esc50",
     "splits": {
       "train": {
         "num_samples": 1200,
@@ -48,6 +48,7 @@
     "encoder": "threshold",
     "steps": 50
   },
+  "transform": "none",
   "normalization": {
     "mean": [
       -22.68560218811035,
@@ -202,7 +203,7 @@
     "best_val_acc": 0.1025,
     "best_val_loss": 3.6512597370147706,
     "epochs_run": 20,
-    "train_seconds": 42.8,
+    "train_seconds": 45.82,
     "device": "cpu"
   },
   "training_config": {
@@ -240,12 +241,12 @@
   "compute": {
     "input": "400 samples",
     "inference_latency": {
-      "mean_ms": 1.086,
-      "batch_total_ms": 434.39,
-      "throughput_samples_per_s": 920.83,
+      "mean_ms": 1.227,
+      "batch_total_ms": 490.79,
+      "throughput_samples_per_s": 815.01,
       "note": "feature extraction and spike encoding excluded (measured separately)"
     },
-    "peak_rss_mb": 1017.2
+    "peak_rss_mb": 911.9
   },
   "probabilities_summary": {
     "mean_confidence": 0.0736

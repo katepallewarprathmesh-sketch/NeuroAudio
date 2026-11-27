@@ -48,6 +48,16 @@ class FeatureSet:
         )
 
 
+def _extraction_config(config: dict) -> dict:
+    """Keep only the keys :class:`FeatureConfig` understands."""
+    import dataclasses
+
+    from ..audio.features import FeatureConfig
+
+    allowed = {f.name for f in dataclasses.fields(FeatureConfig)}
+    return {k: v for k, v in dict(config).items() if k in allowed}
+
+
 def _config_hash(payload: dict) -> str:
     blob = json.dumps(payload, sort_keys=True, default=str).encode()
     return hashlib.sha1(blob).hexdigest()[:12]
@@ -64,7 +74,11 @@ def load_features(
 
     cache_dir = Path(cache_dir)
     cache_dir.mkdir(parents=True, exist_ok=True)
+    # The fingerprint may carry front-end keys (e.g. ``transform``) that are not
+    # feature-extraction parameters: hash the full payload, but only pass known
+    # extraction fields to the extractor.
     cfg_hash = _config_hash(extractor_config)
+    extractor_config = _extraction_config(extractor_config)
     path = cache_dir / f"features_{cfg_hash}.npz"
 
     ids_needed = [s.clip_id for s in samples]

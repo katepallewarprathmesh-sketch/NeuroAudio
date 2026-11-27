@@ -95,3 +95,22 @@ def test_snn_streaming_step_matches_full_pass():
     # last-step readout spikes exist and total readout membrane is finite
     assert torch.isfinite(state["out_mem"]).all()
     assert full.shape == (1, 5)
+
+
+def test_backend_fallback_is_explicit():
+    """An unknown backend degrades to the native LIF instead of failing at use time."""
+    layer = LifLayer(beta=0.9, backend="does-not-exist")
+    assert layer.backend == "native"
+    spikes, mem = layer(torch.ones(3), layer.init_state((3,)))
+    assert spikes.shape == (3,) and mem.shape == (3,)
+
+
+def test_activity_calibration_hits_target_rate():
+    torch.manual_seed(0)
+    model = SNNModel(SNNConfig(input_dim=16, num_classes=5, hidden=(24,), time_slices=1))
+    spikes = (torch.rand(12, 20, 16) > 0.5).float()
+    report = model.calibrate_activity(spikes, target_rate=0.2, target_out_rate=0.15, steps=10, batch=8)
+    assert "layer0_rate" in report and "layer1_rate" in report
+    for key, value in report.items():
+        if key.endswith("_rate"):
+            assert 0.0 < value < 0.6, f"{key}={value} not near the target regime"

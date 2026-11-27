@@ -38,7 +38,7 @@ from neuroaudio._core.data.dataset import ESC50  # noqa: E402
 DEFAULTS = {
     "ann": {"epochs": 60, "lr": 2e-3, "batch_size": 64, "hidden": "256,128", "dropout": 0.3},
     "snn": {"epochs": 60, "lr": 3e-3, "batch_size": 64, "hidden": "256,128", "steps": 100,
-            "time_slices": 4, "neurons_per_channel": 8},
+            "time_slices": 4, "neurons_per_channel": 8, "transform": "none"},
 }
 
 
@@ -68,6 +68,7 @@ def train_fold(kind: str, fold: int, data_root: str, out_dir: Path, cfg: dict) -
     if kind == "snn":
         kwargs.update(
             encoder=cfg.get("encoder", "rate"),
+            transform=cfg.get("transform", "none"),
             steps=cfg["steps"],
             time_slices=cfg["time_slices"],
             neurons_per_channel=cfg["neurons_per_channel"],
@@ -195,6 +196,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--folds", default="1,2,3,4,5")
     ap.add_argument("--kinds", default="ann,snn")
     ap.add_argument("--epochs", type=int, default=0, help="override epochs for both")
+    ap.add_argument("--transform", default="none", help="SNN feature front-end")
     ap.add_argument("--encoder", default="population", help="SNN encoder for the fold sweep")
     args = ap.parse_args(argv)
 
@@ -210,6 +212,8 @@ def main(argv: list[str] | None = None) -> int:
     for kind in kinds:
         cfg = dict(DEFAULTS[kind])
         cfg["encoder"] = args.encoder if kind == "snn" else None
+        if kind == "snn":
+            cfg["transform"] = args.transform
         if args.epochs:
             cfg["epochs"] = args.epochs
             cfg["patience"] = args.epochs

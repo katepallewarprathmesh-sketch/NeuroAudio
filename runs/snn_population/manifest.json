@@ -70,6 +70,7 @@
     "sigma": 0.15,
     "mode": "deterministic"
   },
+  "transform": "none",
   "model_config": {
     "input_dim": 128,
     "num_classes": 50,
@@ -234,7 +235,7 @@
     "dataset": {
       "name": "esc50",
       "version": "ESC-50 (github.com/karolpiczak/ESC-50, master)",
-      "root": "/home/user/data/esc50",
+      "root": "/home/user/.cache/neuroaudio/esc50",
       "splits": {
         "train": {
           "num_samples": 1200,
@@ -267,7 +268,7 @@
       "best_val_acc": 0.3,
       "best_val_loss": 2.8160624504089355,
       "epochs_run": 20,
-      "train_seconds": 419.25,
+      "train_seconds": 55.16,
       "device": "cpu"
     },
     "train_config": {
@@ -291,6 +292,7 @@
       "steps": 50,
       "neurons_per_channel": 8
     },
+    "transform": "none",
     "seed": 0,
     "calibration": {
       "layer0_scale": 0.1772291506781674,
@@ -301,5 +303,5 @@
       "layer2_rate": 0.0996484375
     }
   },
-  "created": "2026-11-27T13:54:16"
+  "created": "2026-11-27T16:56:42"
 }

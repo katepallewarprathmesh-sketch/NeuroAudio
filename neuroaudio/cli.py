@@ -39,7 +39,7 @@ def _print(payload: Any, as_json: bool) -> None:
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="neuroaudio", description="Event-driven audio classification (ANN vs SNN).")
-    p.add_argument("--version", action="version", version="neuroaudio 0.1.2")
+    p.add_argument("--version", action="version", version="neuroaudio 0.2.0")
     sub = p.add_subparsers(dest="command", required=True)
 
     # ---------------------------------------------------------------- train
@@ -48,6 +48,8 @@ def build_parser() -> argparse.ArgumentParser:
     t.add_argument("--encoder", default="latency",
                    help="rate | latency | population | delta | threshold | sensor2spike")
     t.add_argument("--feature", choices=["logmel", "mfcc"], default="logmel")
+    t.add_argument("--transform", default="none",
+                   help="SNN feature front-end: none | onset | contrast | smooth | onset_contrast")
     t.add_argument("--data", default="data/esc50", help="ESC-50 checkout root")
     t.add_argument("--epochs", type=int, default=30)
     t.add_argument("--batch-size", type=int, default=64)
@@ -88,6 +90,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     # ------------------------------------------------------------- misc
     sub.add_parser("encoders", help="list available spike encoders")
+    sub.add_parser("transforms", help="list available feature front-ends")
     info = sub.add_parser("info", help="show a run's configuration and metrics")
     info.add_argument("run_dir")
     info.add_argument("--json", action="store_true")
@@ -109,6 +112,7 @@ def main(argv: list[str] | None = None) -> int:
             architecture=args.arch,
             encoder=args.encoder,
             feature=args.feature,
+            transform=args.transform,
             hidden=_hidden(args.hidden),
             steps=args.steps,
             time_slices=args.time_slices,
@@ -193,6 +197,12 @@ def main(argv: list[str] | None = None) -> int:
             ],
         }
         _print(payload, args.json)
+        return 0
+
+    if args.command == "transforms":
+        from ._core.encoding.transforms import list_transforms
+
+        _print(list_transforms(), True)
         return 0
 
     if args.command == "encoders":

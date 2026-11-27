@@ -10,6 +10,7 @@ import pytest
 import torch
 
 from neuroaudio._core.audio.features import build_extractor
+from neuroaudio.api import AudioClassifier
 from neuroaudio._core.data.dataset import ESC50
 from neuroaudio._core.data.loader import split_features
 from neuroaudio._core.encoding.encoders import build_encoder
@@ -112,3 +113,49 @@ def test_streaming_over_a_file(featurised, mini_esc50):
     assert label in train_fs.classes and 0.0 < share <= 1.0
     summary = result.summary()
     assert summary["latency"]["p95_ms"] >= 0
+
+
+def test_streaming_tail_is_covered_and_labels_smoothed(featurised, mini_esc50):
+    """Windows cover the signal end and the label timeline can be smoothed."""
+    mini, split, (train_fs, val_fs, test_fs) = featurised
+    feature_config = {"kind": "logmel", "n_mels": 16, "n_fft": 256, "hop_length": 256, "win_length": 256}
+    win_feats = build_extractor(feature_config).extract_waveform(np.zeros(11025, np.float32))
+    model = ANNModel(ANNConfig(input_dim=int(win_feats.size), num_classes=4, hidden=(16,), dropout=0.0))
+    pipe = Pipeline("ann", model, tuple(train_fs.classes), feature_config,
+                    normalization=_stats([train_fs]),
+                    preprocess_config={"sample_rate": 22050, "duration": 1.0})
+    wav = sorted((mini_esc50 / "audio").glob("*.wav"))[0]
+    result = stream_file(pipe, wav, window_s=0.3, overlap=0.5)
+    duration_s = 1.0
+    assert result.windows[-1].end_s >= duration_s - 0.05  # tail analysed
+    assert len(result.smoothed_labels()) == len(result.windows)
+    probs = result.mean_probabilities()
+    assert probs.shape[0] == len(train_fs.classes)
+    np.testing.assert_allclose(probs.sum(), 1.0, rtol=1e-4)
+    label, conf = result.aggregate_label(train_fs.classes)
+    assert label in train_fs.classes and 0.0 < conf <= 1.0
+
+
+def test_cache_fingerprint_separates_transforms():
+    a = AudioClassifier(architecture="snn", encoder="delta", transform="onset_contrast")
+    b = AudioClassifier(architecture="snn", encoder="delta", transform="none")
+    assert a._cache_key() != b._cache_key()
+    assert a._cache_key()["transform"] == "onset_contrast"
+
+
+def test_with_window_selects_stretch_or_pad(featurised):
+    """Long windows stretch the hop; very short ones keep geometry and pad context."""
+    mini, split, (train_fs, val_fs, test_fs) = featurised
+    feature_config = {"kind": "logmel", "n_mels": 16, "n_fft": 256, "hop_length": 256, "win_length": 256}
+    feats = build_extractor(feature_config).extract_waveform(np.zeros(22050, np.float32))
+    model = ANNModel(ANNConfig(input_dim=int(feats.size), num_classes=4, hidden=(16,), dropout=0.0))
+    pipe = Pipeline("ann", model, tuple(train_fs.classes), feature_config,
+                    preprocess_config={"sample_rate": 22050, "duration": 1.0})
+    stretched = pipe.with_window(0.5)
+    assert stretched.window_mode == "stretch"
+    assert stretched.feature_config["hop_length"] < feature_config["hop_length"]
+    padded = pipe.with_window(0.05)
+    assert padded.window_mode == "pad"
+    assert padded.feature_config["hop_length"] == feature_config["hop_length"]
+    # the parent pipeline is never mutated
+    assert pipe.feature_config["hop_length"] == feature_config["hop_length"]

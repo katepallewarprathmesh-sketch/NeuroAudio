@@ -13,13 +13,13 @@
     "patience": 40
   },
   "parameters": 3578546,
-  "train_seconds": 26.9,
+  "train_seconds": 30.9,
   "train_info": {
     "best_epoch": 37,
     "best_val_acc": 0.312,
     "best_val_loss": 2.933165710449219,
     "epochs_run": 40,
-    "train_seconds": 16.27,
+    "train_seconds": 19.76,
     "device": "cpu"
   },
   "history": {
@@ -222,12 +222,12 @@
     "compute": {
       "input": "400 samples",
       "inference_latency": {
-        "mean_ms": 0.0754,
-        "batch_total_ms": 30.15,
-        "throughput_samples_per_s": 13268.52,
+        "mean_ms": 0.0791,
+        "batch_total_ms": 31.62,
+        "throughput_samples_per_s": 12648.92,
         "note": "feature extraction and spike encoding excluded (measured separately)"
       },
-      "peak_rss_mb": 897.6
+      "peak_rss_mb": 877.1
     },
     "footprint": {
       "parameters": 3578546,
@@ -245,12 +245,12 @@
     "compute": {
       "input": "250 samples",
       "inference_latency": {
-        "mean_ms": 0.0839,
-        "batch_total_ms": 20.99,
-        "throughput_samples_per_s": 11912.85,
+        "mean_ms": 0.0822,
+        "batch_total_ms": 20.54,
+        "throughput_samples_per_s": 12170.01,
         "note": "feature extraction and spike encoding excluded (measured separately)"
       },
-      "peak_rss_mb": 897.6
+      "peak_rss_mb": 877.1
     },
     "footprint": {
       "parameters": 3578546,

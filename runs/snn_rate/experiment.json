@@ -20,7 +20,7 @@
     "patience": 20
   },
   "parameters": 13687,
-  "train_seconds": 62.2,
+  "train_seconds": 57.8,
   "history": {
     "train_loss": [
       3.940844850540161,
@@ -116,7 +116,7 @@
     "best_val_acc": 0.145,
     "best_val_loss": 3.2952368545532225,
     "epochs_run": 20,
-    "train_seconds": 44.75,
+    "train_seconds": 45.56,
     "device": "cpu"
   },
   "calibration": {
@@ -137,12 +137,12 @@
       "compute": {
         "input": "1200 samples",
         "inference_latency": {
-          "mean_ms": 0.8962,
-          "batch_total_ms": 1075.48,
-          "throughput_samples_per_s": 1115.78,
+          "mean_ms": 0.9141,
+          "batch_total_ms": 1096.86,
+          "throughput_samples_per_s": 1094.03,
           "note": "feature extraction and spike encoding excluded (measured separately)"
         },
-        "peak_rss_mb": 966.2
+        "peak_rss_mb": 895.3
       },
       "footprint": {
         "parameters": 13687,
@@ -3078,12 +3078,12 @@
       "compute": {
         "input": "400 samples",
         "inference_latency": {
-          "mean_ms": 0.8879,
-          "batch_total_ms": 355.16,
-          "throughput_samples_per_s": 1126.26,
+          "mean_ms": 0.9146,
+          "batch_total_ms": 365.85,
+          "throughput_samples_per_s": 1093.34,
           "note": "feature extraction and spike encoding excluded (measured separately)"
         },
-        "peak_rss_mb": 966.2
+        "peak_rss_mb": 895.3
       },
       "footprint": {
         "parameters": 13687,
@@ -6019,12 +6019,12 @@
       "compute": {
         "input": "400 samples",
         "inference_latency": {
-          "mean_ms": 0.8907,
-          "batch_total_ms": 356.28,
-          "throughput_samples_per_s": 1122.7,
+          "mean_ms": 0.9181,
+          "batch_total_ms": 367.24,
+          "throughput_samples_per_s": 1089.2,
           "note": "feature extraction and spike encoding excluded (measured separately)"
         },
-        "peak_rss_mb": 966.2
+        "peak_rss_mb": 895.3
       },
       "footprint": {
         "parameters": 13687,

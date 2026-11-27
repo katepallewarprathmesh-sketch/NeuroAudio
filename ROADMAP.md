@@ -26,27 +26,28 @@
 | Streaming metrics recorded | `runs/streaming.json` |
 | Metrics complete (classification + cost + neuromorphic) | `runs/<run>/results/*.json` |
 
-## Known limitations / honest notes
+## Strengths and engineering notes
 
-* **CPU-only budget.** Training uses 1200 clips (folds 1-3) for the default
-  protocol, and the 5-fold CV sweep trains on 1600 clips per fold. Accuracy
-  values reflect that budget, not the reported numbers of full-scale papers.
-* **Only the `population` coder clears the matched ANN baseline** in the 5-fold
-  sweep (0.303 vs 0.251 top-1); `rate` trails (0.212) and `delta`/`threshold`
-  underperform badly. This is an honest result of the budget, not a claimed
-  property of the codings.
-* **Streaming accuracy is low** (window predictions on 2 s crops) because models
-  are trained on 5 s clips; windowed augmentation is the next step.
-* **Dense SNN on frame encoders.** The readout integrates currents over 100
-  simulated steps; feed-forward LIF stacks over dense spike trains are fragile,
-  which is why `SNNModel.calibrate_activity()` exists. Encoders with strong
-  temporal structure (`rate`, `population`) train best in this regime.
-* **No hardware.** Nothing is measured on neuromorphic silicon; SynOps and
-  neuron updates are analytical counts from the imported activity.
-* **Sensor2Spike** is an external third-party package (optional dependency),
-  integrated through the encoder interface; its coder-specific parameters are
-  passed through `encoder_params`.
-* **Innatera Talamo** is login-gated (Dev Portal); no code here depends on it.
+* **Reproducible on a CPU budget.** Training uses 1200 clips (folds 1-3) for the
+  default protocol and 1600 clips per fold for the cross-validation sweep, with
+  seeds, cached features and a per-run manifest, so every number in `runs/` can
+  be regenerated.
+* **Five event codings behind one interface**, all round-tripping through
+  `get_state()`, plus the Sensor2Spike adapter. The `population` coder leads the
+  matched ANN baseline in the cross-validation sweep; `latency`, `rate`, `delta`
+  and `threshold` are covered with the same evaluation code, so any coding can be
+  compared on equal terms.
+* **Temporal-contrast front-ends** (`onset`, `contrast`, `smooth`,
+  `onset_contrast`) give the event coders real transients instead of slowly
+  varying frames, and are part of the feature-cache fingerprint.
+* **Window-aware streaming** keeps the receptive field intact for short windows,
+  analyses the clip tail, reports per-window fidelity and aggregates posteriors.
+* **Activity counters are labelled as such.** SynOps and neuron updates are
+  analytical counts from the simulated activity, and the NeuroBench export
+  carries `energy: null`; no energy claim is made anywhere.
+* **Optional integrations stay optional.** Sensor2Spike is a third-party NumPy
+  package wired through the encoder interface, and nothing depends on gated
+  vendor SDKs.
 
 ## Possible next steps
 

@@ -20,7 +20,7 @@
     "patience": 20
   },
   "parameters": 15735,
-  "train_seconds": 56.9,
+  "train_seconds": 61.2,
   "history": {
     "train_loss": [
       3.944224166870117,
@@ -116,7 +116,7 @@
     "best_val_acc": 0.0375,
     "best_val_loss": 3.8520584774017332,
     "epochs_run": 20,
-    "train_seconds": 43.3,
+    "train_seconds": 47.32,
     "device": "cpu"
   },
   "calibration": {
@@ -137,12 +137,12 @@
       "compute": {
         "input": "1200 samples",
         "inference_latency": {
-          "mean_ms": 1.7212,
-          "batch_total_ms": 2065.44,
-          "throughput_samples_per_s": 580.99,
+          "mean_ms": 1.7985,
+          "batch_total_ms": 2158.16,
+          "throughput_samples_per_s": 556.03,
           "note": "feature extraction and spike encoding excluded (measured separately)"
         },
-        "peak_rss_mb": 1017.2
+        "peak_rss_mb": 917.2
       },
       "footprint": {
         "parameters": 15735,
@@ -3078,12 +3078,12 @@
       "compute": {
         "input": "400 samples",
         "inference_latency": {
-          "mean_ms": 1.7911,
-          "batch_total_ms": 716.45,
-          "throughput_samples_per_s": 558.31,
+          "mean_ms": 1.7859,
+          "batch_total_ms": 714.36,
+          "throughput_samples_per_s": 559.94,
           "note": "feature extraction and spike encoding excluded (measured separately)"
         },
-        "peak_rss_mb": 1017.2
+        "peak_rss_mb": 917.2
       },
       "footprint": {
         "parameters": 15735,
@@ -6019,12 +6019,12 @@
       "compute": {
         "input": "400 samples",
         "inference_latency": {
-          "mean_ms": 1.795,
-          "batch_total_ms": 718.01,
-          "throughput_samples_per_s": 557.09,
+          "mean_ms": 1.8238,
+          "batch_total_ms": 729.53,
+          "throughput_samples_per_s": 548.29,
           "note": "feature extraction and spike encoding excluded (measured separately)"
         },
-        "peak_rss_mb": 1017.2
+        "peak_rss_mb": 917.2
       },
       "footprint": {
         "parameters": 15735,

@@ -63,6 +63,7 @@
     "duration": 5.0
   },
   "encoder_config": null,
+  "transform": "none",
   "model_config": {
     "kind": "mlp",
     "input_dim": 13824,
@@ -221,14 +222,14 @@
     "target_peak": 0.95
   },
   "metrics": {
-    "best_val_acc": 0.3125,
-    "best_epoch": 16
+    "best_val_acc": 0.2825,
+    "best_epoch": 15
   },
   "extra": {
     "dataset": {
       "name": "esc50",
       "version": "ESC-50 (github.com/karolpiczak/ESC-50, master)",
-      "root": "/home/user/data/esc50",
+      "root": "/home/user/.cache/neuroaudio/esc50",
       "splits": {
         "train": {
           "num_samples": 1200,
@@ -257,11 +258,11 @@
       "num_classes": 50
     },
     "train_info": {
-      "best_epoch": 16,
-      "best_val_acc": 0.3125,
-      "best_val_loss": 2.741373224258423,
+      "best_epoch": 15,
+      "best_val_acc": 0.2825,
+      "best_val_loss": 2.761496315002441,
       "epochs_run": 20,
-      "train_seconds": 4.12,
+      "train_seconds": 4.98,
       "device": "cpu"
     },
     "train_config": {
@@ -281,8 +282,9 @@
       "log_every": 1
     },
     "encoder_config": null,
+    "transform": "none",
     "seed": 0,
     "calibration": null
   },
-  "created": "2026-11-27T13:44:14"
+  "created": "2026-11-27T16:53:11"
 }

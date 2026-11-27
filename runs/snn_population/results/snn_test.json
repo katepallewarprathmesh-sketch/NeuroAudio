@@ -6,7 +6,7 @@
   "dataset": {
     "name": "esc50",
     "version": "ESC-50 (github.com/karolpiczak/ESC-50, master)",
-    "root": "/home/user/data/esc50",
+    "root": "/home/user/.cache/neuroaudio/esc50",
     "splits": {
       "train": {
         "num_samples": 1200,
@@ -47,11 +47,9 @@
   "encoder_config": {
     "encoder": "population",
     "steps": 50,
-    "seed": 0,
-    "neurons_per_channel": 8,
-    "sigma": 0.15,
-    "mode": "deterministic"
+    "neurons_per_channel": 8
   },
+  "transform": "none",
   "normalization": {
     "mean": [
       -22.68560218811035,
@@ -202,12 +200,29 @@
     "time_slices": 4
   },
   "training": {
-    "metrics": {
-      "best_val_acc": 0.3,
-      "best_epoch": 20
-    }
+    "best_epoch": 20,
+    "best_val_acc": 0.3,
+    "best_val_loss": 2.8160624504089355,
+    "epochs_run": 20,
+    "train_seconds": 55.16,
+    "device": "cpu"
   },
-  "training_config": null,
+  "training_config": {
+    "epochs": 20,
+    "batch_size": 64,
+    "lr": 0.003,
+    "weight_decay": 0.0001,
+    "optimizer": "adamw",
+    "scheduler": "cosine",
+    "patience": 20,
+    "seed": 0,
+    "device": "cpu",
+    "num_workers": 0,
+    "label_smoothing": 0.0,
+    "grad_clip": 1.0,
+    "deterministic": false,
+    "log_every": 1
+  },
   "split": "test",
   "classification": {
     "accuracy": 0.2525,
@@ -227,12 +242,12 @@
   "compute": {
     "input": "400 samples",
     "inference_latency": {
-      "mean_ms": 2.0666,
-      "batch_total_ms": 826.63,
-      "throughput_samples_per_s": 483.89,
+      "mean_ms": 1.344,
+      "batch_total_ms": 537.61,
+      "throughput_samples_per_s": 744.03,
       "note": "feature extraction and spike encoding excluded (measured separately)"
     },
-    "peak_rss_mb": 846.3
+    "peak_rss_mb": 911.9
   },
   "probabilities_summary": {
     "mean_confidence": 0.1397

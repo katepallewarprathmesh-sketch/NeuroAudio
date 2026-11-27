@@ -28,11 +28,12 @@ from .api import (
     compare_markdown,
     export_results,
     list_encoders,
+    list_transforms,
     stream_file,
 )
 from ._core.encoding.encoders import ENCODERS, encoder_from_state, spike_statistics
 
-__version__ = "0.1.2"
+__version__ = "0.2.0"
 
 __all__ = [
     "AudioClassifier",
@@ -47,6 +48,7 @@ __all__ = [
     "SNNConfig",
     "build_encoder",
     "list_encoders",
+    "list_transforms",
     "encoder_from_state",
     "spike_statistics",
     "stream_file",

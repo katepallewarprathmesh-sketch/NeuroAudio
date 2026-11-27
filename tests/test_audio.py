@@ -78,3 +78,36 @@ def test_feature_config_hash_changes_with_params():
     from neuroaudio._core.data.loader import _config_hash
 
     assert _config_hash({"kind": "logmel"}) != _config_hash({"kind": "logmel", "n_mels": 32})
+
+
+def test_stereo_is_downmixed(tmp_path):
+    import soundfile as sf
+
+    sr = 22050
+    t = np.arange(sr) / sr
+    left = 0.3 * np.sin(2 * np.pi * 440 * t)
+    right = 0.3 * np.sin(2 * np.pi * 880 * t)
+    path = tmp_path / "stereo.wav"
+    sf.write(path, np.stack([left, right], axis=1).astype(np.float32), sr)
+    y = load_audio(path)
+    assert y.ndim == 1 and y.shape == (sr,)
+
+
+def test_resampling_from_44k(tmp_path):
+    import soundfile as sf
+
+    sr = 44100
+    y = 0.2 * np.sin(2 * np.pi * 220 * np.arange(sr) / sr)
+    path = tmp_path / "hires.wav"
+    sf.write(path, y.astype(np.float32), sr)
+    out = preprocess(path, sample_rate=22050, duration=1.0)
+    assert out.shape == (22050,)
+
+
+def test_silence_is_finite_after_normalisation(tmp_path):
+    import soundfile as sf
+
+    path = tmp_path / "silence.wav"
+    sf.write(path, np.zeros(22050, np.float32), 22050)
+    y = preprocess(path)
+    assert np.isfinite(y).all() and np.abs(y).max() == 0.0

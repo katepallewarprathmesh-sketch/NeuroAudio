@@ -35,6 +35,7 @@ from ._core.audio.preprocessing import PreprocessConfig
 from ._core.data.dataset import ESC50, Split
 from ._core.data.loader import FeatureSet, normalise_from_train, split_features
 from ._core.encoding.encoders import SpikeEncoder, build_encoder, list_encoders, spike_statistics
+from ._core.encoding.transforms import TRANSFORMS, apply_transform, list_transforms
 from ._core.evaluation.metrics import ClassificationMetrics, classification_metrics
 from ._core.evaluation.profiling import measure_latency, measure_model, peak_rss_mb, snn_activity
 from ._core.evaluation.report import compare_markdown, plot_confusion, plot_training, save_report
@@ -57,6 +58,7 @@ __all__ = [
     "SNNConfig",
     "build_encoder",
     "list_encoders",
+    "list_transforms",
     "stream_file",
     "export_results",
     "compare_markdown",
@@ -208,6 +210,7 @@ class AudioClassifier:
         encoder: str | Mapping[str, Any] = "latency",
         *,
         feature: str = "logmel",
+        transform: str = "none",
         n_mels: int = 64,
         n_mfcc: int = 40,
         n_fft: int = 512,
@@ -231,6 +234,8 @@ class AudioClassifier:
             raise ValueError("architecture must be 'ann' or 'snn'")
         if feature not in {"logmel", "mfcc"}:
             raise ValueError("feature must be 'logmel' or 'mfcc'")
+        if transform not in TRANSFORMS:
+            raise ValueError(f"transform must be one of {', '.join(TRANSFORMS)}")
         self.architecture = architecture
         self.seed = seed
         self.device = device
@@ -259,6 +264,7 @@ class AudioClassifier:
             "normalize": "peak",
             "target_peak": 0.95,
         }
+        self.transform = transform
         self.hidden = tuple(int(h) for h in hidden)
         self.dropout = dropout if dropout is not None else (0.3 if architecture == "ann" else 0.1)
         self.beta, self.threshold = beta, threshold
@@ -297,6 +303,7 @@ class AudioClassifier:
             model=self.model,
             classes=self.classes,
             feature_config=self.feature_config,
+            transform=self.transform,
             encoder=self.encoder,
             normalization=self.normalization,
             preprocess_config=self.preprocess_config,
@@ -307,7 +314,7 @@ class AudioClassifier:
         self, split: Split, dataset: ESC50, fit: bool
     ) -> tuple[torch.Tensor, dict[str, torch.Tensor]]:
         train_fs, val_fs, test_fs = split_features(
-            dataset, split, self.feature_config, self.cache_dir
+            dataset, split, self._cache_key(), self.cache_dir
         )
         self._features = {"train": train_fs, "val": val_fs, "test": test_fs}
         arrs, stats = normalise_from_train(
@@ -335,15 +342,30 @@ class AudioClassifier:
         # training features), so they consume the raw feature arrays — applying
         # the z-score normalisation first would double-normalise and pin most
         # values to a single extreme (all-ones spike trains).
-        raw = {"train": train_fs.features, "val": val_fs.features, "test": test_fs.features}
+        raw = {
+            "train": apply_transform(train_fs.features, self.transform),
+            "val": apply_transform(val_fs.features, self.transform),
+            "test": apply_transform(test_fs.features, self.transform),
+        }
         if self.encoder is None or fit:
             self.encoder = build_encoder(self.encoder_config)  # type: ignore[arg-type]
-            self.encoder.fit(train_fs.features)
+            # Fit on the transformed representation the encoder will actually
+            # consume (band count changes with onset_contrast).
+            self.encoder.fit(raw["train"])
         for k, a in (("train", raw["train"]), ("val", raw["val"])):
             spikes = self.encoder.encode(a)  # (N, steps, neurons) uint8
             out[k] = torch.from_numpy(np.ascontiguousarray(spikes))
         self._spikes = dict(out)
         return out["train"], out
+
+    def _cache_key(self) -> dict:
+        """Feature-cache identity: extraction config + front-end transform.
+
+        The transform changes the band count and the stored statistics, so it
+        must be part of the cache fingerprint or a run could silently reuse
+        frames produced by a different configuration.
+        """
+        return {**self.feature_config, "transform": self.transform}
 
     def _build_model(self, input_width: int, num_classes: int) -> torch.nn.Module:
         if self.architecture == "ann":
@@ -522,7 +544,7 @@ class AudioClassifier:
             # values scale linearly, so the chunk is a valid mean estimate).
             sample = feats_all[:chunk]
             assert self.encoder is not None
-            spikes = self.encoder.encode(sample)
+            spikes = self.encoder.encode(apply_transform(sample, self.transform))
             spike_totals["total_spikes"] = int(spikes.sum())
             spike_totals["samples"] = int(spikes.shape[0])
             spike_totals["steps"] = int(spikes.shape[1])
@@ -574,6 +596,7 @@ class AudioClassifier:
             "dataset": self.dataset_info or {"name": "esc50", "split": split},
             "feature_config": self.feature_config,
             "encoder_config": self.encoder_config,
+            "transform": self.transform,
             "normalization": self.normalization,
             "model_config": self.model.cfg.as_dict() if hasattr(self.model, "cfg") else {},
             "training": {k: v for k, v in (self.train_info or {}).items() if k != "config"},
@@ -659,6 +682,7 @@ class AudioClassifier:
             self.model,
             self.classes,
             self.feature_config,
+            transform=self.transform,
             encoder=self.encoder,
             normalization=self.normalization,
             preprocess_config=self.preprocess_config,
@@ -668,6 +692,7 @@ class AudioClassifier:
                 "train_info": {k: v for k, v in (self.train_info or {}).items() if k != "config"},
                 "train_config": (self.train_info or {}).get("config"),
                 "encoder_config": self.encoder_config,
+                "transform": self.transform,
                 "seed": self.seed,
                 "calibration": self.calibration,
             },
@@ -688,6 +713,7 @@ class AudioClassifier:
         obj.seed = manifest.get("extra", {}).get("seed", 0)
         obj.device = "cpu"
         obj.encoder_config = manifest.get("encoder_config")
+        obj.transform = manifest.get("transform") or manifest.get("feature_transform") or "none"
         obj.feature_config = manifest["feature_config"]
         obj.preprocess_config = manifest.get("preprocess_config") or {}
         model_cfg = manifest.get("model_config") or {}
@@ -718,6 +744,7 @@ class AudioClassifier:
             "architecture": self.architecture,
             "encoder": self.encoder_config,
             "feature": self.feature_config,
+            "transform": self.transform,
             "hidden": list(self.hidden),
             "run_dir": str(self.run_dir),
             "trained": self.model is not None,
