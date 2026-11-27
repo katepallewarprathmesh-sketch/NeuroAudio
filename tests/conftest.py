@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import os
 import sys
 from pathlib import Path
 
@@ -46,12 +47,21 @@ def mini_esc50(tmp_path_factory) -> Path:
 
 @pytest.fixture(scope="session")
 def esc50_root() -> Path:
-    """Real ESC-50 checkout, if available (skips otherwise)."""
+    """Real ESC-50 checkout, if available (skips otherwise).
+
+    The dataset is deliberately *not* in the repository (~810 MB). Point the
+    ``NEUROAUDIO_DATA`` environment variable at it, or keep a checkout in
+    ``data/esc50``; tests that need real audio skip when neither exists.
+    """
     candidates = [
+        Path(os.environ["NEUROAUDIO_DATA"]) if os.environ.get("NEUROAUDIO_DATA") else None,
         Path(__file__).resolve().parents[2] / "data" / "esc50",
         Path("data/esc50"),
     ]
+    candidates = [c for c in candidates if c is not None]
     for c in candidates:
         if (c / "meta" / "esc50.csv").exists() and (c / "audio").exists():
             return c
-    pytest.skip("ESC-50 checkout not found; run tools/download_esc50.sh")
+    pytest.skip(
+        "ESC-50 not found; run tools/download_esc50.py and set NEUROAUDIO_DATA to its path"
+    )

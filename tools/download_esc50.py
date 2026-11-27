@@ -1,12 +1,15 @@
 """Fetch ESC-50 audio for the clips listed in ``meta/esc50.csv``.
 
-The GitHub checkout of ESC-50 stores audio in Git LFS; without ``git-lfs`` a
-plain clone leaves 0-byte placeholders (and the upstream LFS link endpoint is
-not always reachable). This script fills in any missing/placeholder WAV by
-downloading the exact clip from the repository's ``raw`` endpoint, keeping the
-official file names so folds and sample IDs stay authoritative.
+Two things are handled here:
 
-    python tools/download_esc50.py --root /home/user/data/esc50 --jobs 16
+1. **LFS placeholders.** The GitHub checkout of ESC-50 stores audio in Git LFS;
+   without ``git-lfs`` a plain clone leaves 0-byte WAV placeholders. Each clip is
+   re-downloaded from the repository's ``raw`` endpoint, keeping the official
+   file names so folds and sample IDs stay authoritative.
+2. **Metadata.** ``meta/esc50.csv`` is fetched from ``raw`` when it is missing,
+   so the script works on an empty directory too.
+
+    python tools/download_esc50.py --root data/esc50 --jobs 16
 """
 
 from __future__ import annotations
@@ -21,10 +24,26 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 RAW = "https://raw.githubusercontent.com/karolpiczak/ESC-50/master/audio/{name}"
+RAW_META = "https://raw.githubusercontent.com/karolpiczak/ESC-50/master/meta/esc50.csv"
 
 
 def needs_download(path: Path) -> bool:
     return not path.exists() or path.stat().st_size < 1024
+
+
+def ensure_meta(root: Path) -> Path:
+    """Return the metadata CSV, downloading it when absent."""
+    meta = root / "meta" / "esc50.csv"
+    if meta.exists() and meta.stat().st_size > 1024:
+        return meta
+    meta.parent.mkdir(parents=True, exist_ok=True)
+    with urllib.request.urlopen(RAW_META, timeout=60) as r:
+        data = r.read()
+    if b"filename" not in data[:200]:
+        raise RuntimeError("downloaded esc50.csv does not look like the ESC-50 metadata")
+    meta.write_bytes(data)
+    print(f"wrote {meta} ({len(data)} bytes)")
+    return meta
 
 
 def fetch(name: str, audio_dir: Path, retries: int = 4) -> str:
@@ -56,10 +75,13 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
 
     root = Path(args.root)
-    meta = root / "meta" / "esc50.csv"
+    root.mkdir(parents=True, exist_ok=True)
     audio = root / "audio"
-    if not meta.exists() or not audio.exists():
-        print(f"missing {meta} or {audio}", file=sys.stderr)
+    audio.mkdir(parents=True, exist_ok=True)
+    try:
+        meta = ensure_meta(root)
+    except Exception as exc:  # noqa: BLE001 - offline / rate limited
+        print(f"could not obtain {root/'meta'/'esc50.csv'}: {exc}", file=sys.stderr)
         return 2
     names = [row["filename"] for row in csv.DictReader(meta.open(newline=""))]
     if args.limit:

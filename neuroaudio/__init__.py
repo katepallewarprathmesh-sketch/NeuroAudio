@@ -32,7 +32,7 @@ from .api import (
 )
 from ._core.encoding.encoders import ENCODERS, encoder_from_state, spike_statistics
 
-__version__ = "0.1.0"
+__version__ = "0.1.2"
 
 __all__ = [
     "AudioClassifier",

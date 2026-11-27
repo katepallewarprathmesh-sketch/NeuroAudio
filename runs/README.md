@@ -1,15 +1,19 @@
-# Run artefacts
+# Experiment artefacts
+
+Aggregate results of the CPU-based ANN/SNN study, kept in the repository so the
+numbers in the top-level README can be reviewed without re-running anything.
 
 | path | what |
 |---|---|
-| `summary.json`, `comparison.md`, `neurobench.json`, `streaming.json`, `sensor2spike.json` | aggregate results of the default-protocol sweep |
-| `<tag>/` (e.g. `snn_population/`) | one trained model: `manifest.json`, `history.json`, `dataset.json`, `experiment.json`, `model.pt`, `results/<split>.json` + confusion/training plots |
-| `folds/` | 5-fold cross-validation (`summary.json`, `fold_table.md`, one dir per fold/architecture) |
-| `folds_population/` | 5-fold CV for the population-coded SNN |
+| `summary.json` | every run of the default-protocol sweep |
+| `comparison.md` | ANN vs SNN and encoder-vs-encoder table |
+| `neurobench.json` | NeuroBench-style records (`energy: null` by design) |
+| `streaming.json` | windowed-inference accuracy, stability, latency |
+| `sensor2spike.json` | encoder-interface verification for the Sensor2Spike adapter |
+| `folds/`, `folds_population/` | 5-fold cross-validation summaries and per-fold reports |
+| `<tag>/` | one run: `manifest.json`, `history.json`, `dataset.json`, `experiment.json`, `results/<split>.json` and plots |
 
-Model weights (`model.pt`, 8-15 MB each) are kept only for the runs used by the
-examples (`ann_logmel`, `snn_population`, `snn_rate`, `snn_latency`,
-`folds/ann_fold1`, `folds/snn_fold1`, `folds_population/snn_fold1`) to keep the
-repository small; every other run's weights are reproducible by re-running
-`tools/run_experiments.py` or `tools/run_fold_experiments.py` (both resume from
-`summary.json`).
+Model weights (`model.pt`) are git-ignored: they are 0.06-14 MB each and every
+one of them is reproducible with `tools/run_experiments.py` or
+`tools/run_fold_experiments.py` (both resume from `summary.json`). A single small
+checkpoint, `snn_rate/model.pt`, is the one used by the `predict` example.
