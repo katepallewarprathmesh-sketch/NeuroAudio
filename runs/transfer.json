@@ -1,0 +1,51 @@
+{
+  "protocol": {
+    "dataset": "ESC-50",
+    "train_folds": [
+      1,
+      2,
+      3
+    ],
+    "val_fold": 4,
+    "test_fold": 5,
+    "seed": 0,
+    "note": "fold 5 held out from training, model selection and probe fitting"
+  },
+  "from_scratch": {
+    "ann_mlp": {
+      "test_acc": 0.256,
+      "params": 3578546,
+      "source": "runs/folds/fold_table.md"
+    },
+    "snn_population": {
+      "test_acc": 0.346,
+      "params": 72375,
+      "source": "runs/folds/fold_table.md"
+    }
+  },
+  "transfer": {
+    "cnn14_probe": {
+      "test_acc": 0.815,
+      "params": 102450,
+      "source": "runs/cnn14_probe/manifest.json",
+      "architecture": "AudioSet Cnn14 frozen -> 2048-d embedding -> linear head"
+    },
+    "cnn14_spiking": {
+      "test_acc": 0.8075,
+      "params": 1078834,
+      "source": "runs/cnn14_spiking/manifest.json",
+      "architecture": "AudioSet Cnn14 frozen -> 2048-d embedding -> LIF spiking head (surrogate gradients)"
+    },
+    "resnet18_finetuned": {
+      "test_acc": 0.7525,
+      "params": 11181626,
+      "source": "runs/resnet_pretrained/history.json",
+      "architecture": "ImageNet ResNet-18 on 3-channel spectrogram images"
+    }
+  },
+  "interpretation": {
+    "spiking_gap_vs_probe": -0.0075,
+    "spiking_gap_vs_from_scratch_snn": 0.4615,
+    "note": "the LIF head is within 0.75 accuracy points of a linear probe on the same frozen features, i.e. the event-driven decoder costs almost nothing once the representation is pretrained"
+  }
+}

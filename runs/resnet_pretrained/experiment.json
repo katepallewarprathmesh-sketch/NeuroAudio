@@ -1,0 +1,92 @@
+{
+  "test": {
+    "accuracy": 0.7525
+  },
+  "val": {
+    "accuracy": 0.8
+  },
+  "manifest": {
+    "architecture": "resnet18-pretrained",
+    "backend": "resnet",
+    "classes": [
+      "dog",
+      "rooster",
+      "pig",
+      "cow",
+      "frog",
+      "cat",
+      "hen",
+      "insects",
+      "sheep",
+      "crow",
+      "rain",
+      "sea_waves",
+      "crackling_fire",
+      "crickets",
+      "chirping_birds",
+      "water_drops",
+      "wind",
+      "pouring_water",
+      "toilet_flush",
+      "thunderstorm",
+      "crying_baby",
+      "sneezing",
+      "clapping",
+      "breathing",
+      "coughing",
+      "footsteps",
+      "laughing",
+      "brushing_teeth",
+      "snoring",
+      "drinking_sipping",
+      "door_wood_knock",
+      "mouse_click",
+      "keyboard_typing",
+      "door_wood_creaks",
+      "can_opening",
+      "washing_machine",
+      "vacuum_cleaner",
+      "clock_alarm",
+      "clock_tick",
+      "glass_breaking",
+      "helicopter",
+      "chainsaw",
+      "siren",
+      "car_horn",
+      "engine",
+      "train",
+      "church_bells",
+      "airplane",
+      "fireworks",
+      "hand_saw"
+    ],
+    "feature_config": {
+      "kind": "logmel",
+      "n_mels": 128,
+      "n_fft": 1024,
+      "hop_length": 220,
+      "win_length": 1024
+    },
+    "image_config": {
+      "n_mels": 128,
+      "n_fft": 1024,
+      "hop_length": 220,
+      "size": 160,
+      "channels": "delta",
+      "mean": -4.5,
+      "std": 4.2
+    },
+    "parameters": 11202162,
+    "protocol": {
+      "test_fold": 5,
+      "val_fold": 4,
+      "seed": 0
+    },
+    "train_seconds": 957.3,
+    "best": {
+      "test_acc": 0.7525,
+      "val_acc": 0.8,
+      "epoch": 29
+    }
+  }
+}

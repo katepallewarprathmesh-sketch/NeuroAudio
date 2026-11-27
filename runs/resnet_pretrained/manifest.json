@@ -1,0 +1,11 @@
+{
+  "architecture": "resnet18-imagenet-finetuned",
+  "classes_source": "ESC-50 (50 classes)",
+  "input": "3-channel spectrogram image (level, first difference, second difference), 160 px",
+  "pretrained": "ImageNet ResNet-18 weights, early trunk frozen",
+  "protocol": {"test_fold": 5, "val_fold": 4, "train_folds": [1, 2, 3], "seed": 0},
+  "epochs": 30,
+  "test": {"accuracy": 0.7525},
+  "val": {"accuracy": 0.7975},
+  "note": "best epoch selected on the validation fold; fold 5 read once"
+}

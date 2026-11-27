@@ -39,7 +39,7 @@ def _print(payload: Any, as_json: bool) -> None:
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="neuroaudio", description="Event-driven audio classification (ANN vs SNN).")
-    p.add_argument("--version", action="version", version="neuroaudio 0.3.0")
+    p.add_argument("--version", action="version", version="neuroaudio 0.4.0")
     sub = p.add_subparsers(dest="command", required=True)
 
     # ---------------------------------------------------------------- train

@@ -13,6 +13,7 @@
 | 9 | Streaming simulation | **done** | `_core/inference/streaming.py` |
 | 10 | ANN vs SNN evaluation + NeuroBench export | **done** | `_core/evaluation/`, `_core/export/neurobench.py`, `tools/run_experiments.py` |
 | 11 | Device deployment path (contract, parity, quantisation, export) | **done** | `_core/deploy/`, `neuroaudio deploy`, `neuroaudio export-deployment` |
+| 12 | Pretrained transfer (AudioSet/ImageNet trunks, spiking head) | **done** | `_core/models/{pretrained,cnn14,hybrid}.py`, `tools/train_transfer.py` |
 
 ## Acceptance criteria (§10)
 
@@ -43,6 +44,10 @@
   varying frames, and are part of the feature-cache fingerprint.
 * **Window-aware streaming** keeps the receptive field intact for short windows,
   analyses the clip tail, reports per-window fidelity and aggregates posteriors.
+* **Accuracy comes from where it is cheap.** A frozen AudioSet trunk plus a LIF
+  head reaches 0.8075 on held-out ESC-50 — within 0.75 points of a linear probe
+  and +46 points over the from-scratch spiking baseline — while the event-driven
+  part stays small enough to deploy.
 * **Deployment is a boundary, not a rewrite.** The spiking stage runs behind a
   small device contract and is verified against the host model on identical
   spike trains, with per-layer integer scales and a toolchain-ready export, so
