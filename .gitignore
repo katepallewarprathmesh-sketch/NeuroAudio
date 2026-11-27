@@ -1,0 +1,28 @@
+# ---- data & caches (never committed) ----
+data/
+cache/
+*.npz
+
+# ---- model weights: reproducible by re-running tools/, too big for git ----
+runs/*/model.pt
+runs/*/*/model.pt
+*.pt
+*.pth
+*.ckpt
+
+# ---- internal notes, kept local on purpose ----
+docs/
+
+# ---- python / tooling noise ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.ipynb_checkpoints/
+.DS_Store

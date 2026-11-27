@@ -1,0 +1,227 @@
+"""Command-line interface (console script ``neuroaudio``).
+
+    neuroaudio train --arch snn --encoder latency --epochs 50 --data data/esc50
+    neuroaudio evaluate runs/snn_latency_20250101-120000 --data data/esc50
+    neuroaudio predict runs/ann_logmel sample.wav --top-k 5
+    neuroaudio stream runs/snn_rate clip.wav --window 2.0 --overlap 0.5
+    neuroaudio encoders
+    neuroaudio info runs/snn_rate
+
+Every subcommand supports ``--json`` for machine-readable output so the CLI can
+be scripted in experiment pipelines.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+from typing import Any
+
+__all__ = ["main", "build_parser"]
+
+
+def _print(payload: Any, as_json: bool) -> None:
+    if as_json:
+        print(json.dumps(payload, indent=2, default=float))
+    elif isinstance(payload, dict):
+        for key, value in payload.items():
+            if isinstance(value, dict):
+                print(f"{key}:")
+                for k, v in value.items():
+                    print(f"  {k}: {v}")
+            else:
+                print(f"{key}: {value}")
+    else:
+        print(payload)
+
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="neuroaudio", description="Event-driven audio classification (ANN vs SNN).")
+    p.add_argument("--version", action="version", version="neuroaudio 0.1.0")
+    sub = p.add_subparsers(dest="command", required=True)
+
+    # ---------------------------------------------------------------- train
+    t = sub.add_parser("train", help="train an ANN or SNN on ESC-50")
+    t.add_argument("--arch", choices=["ann", "snn"], default="snn")
+    t.add_argument("--encoder", default="latency",
+                   help="rate | latency | population | delta | threshold | sensor2spike")
+    t.add_argument("--feature", choices=["logmel", "mfcc"], default="logmel")
+    t.add_argument("--data", default="data/esc50", help="ESC-50 checkout root")
+    t.add_argument("--epochs", type=int, default=30)
+    t.add_argument("--batch-size", type=int, default=64)
+    t.add_argument("--lr", type=float, default=None, help="default: 1e-3 (ANN), 3e-3 (SNN)")
+    t.add_argument("--hidden", default="256,128", help="comma-separated hidden widths")
+    t.add_argument("--steps", type=int, default=100, help="encoder time steps")
+    t.add_argument("--time-slices", type=int, default=4)
+    t.add_argument("--neurons-per-channel", type=int, default=8)
+    t.add_argument("--seed", type=int, default=0)
+    t.add_argument("--run-dir", default=None)
+    t.add_argument("--cache-dir", default="cache")
+    t.add_argument("--no-calibrate", action="store_true", help="skip SNN activity calibration")
+    t.add_argument("--quiet", action="store_true")
+    t.add_argument("--json", action="store_true")
+
+    # ------------------------------------------------------------- evaluate
+    e = sub.add_parser("evaluate", help="evaluate a saved run")
+    e.add_argument("run_dir")
+    e.add_argument("--data", default=None, help="ESC-50 root (needed if not cached)")
+    e.add_argument("--split", default="test", choices=["train", "val", "test"])
+    e.add_argument("--all-splits", action="store_true")
+    e.add_argument("--json", action="store_true")
+
+    # -------------------------------------------------------------- predict
+    pr = sub.add_parser("predict", help="classify one audio file")
+    pr.add_argument("run_dir")
+    pr.add_argument("files", nargs="+")
+    pr.add_argument("--top-k", type=int, default=3)
+    pr.add_argument("--json", action="store_true")
+
+    # --------------------------------------------------------------- stream
+    s = sub.add_parser("stream", help="windowed (streaming-simulated) inference")
+    s.add_argument("run_dir")
+    s.add_argument("file")
+    s.add_argument("--window", type=float, default=None, help="window size in seconds")
+    s.add_argument("--overlap", type=float, default=0.5)
+    s.add_argument("--json", action="store_true")
+
+    # ------------------------------------------------------------- misc
+    sub.add_parser("encoders", help="list available spike encoders")
+    info = sub.add_parser("info", help="show a run's configuration and metrics")
+    info.add_argument("run_dir")
+    info.add_argument("--json", action="store_true")
+    return p
+
+
+def _hidden(spec: str) -> tuple[int, ...]:
+    return tuple(int(v) for v in spec.split(",") if v.strip())
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+
+    if args.command == "train":
+        from .api import AudioClassifier
+
+        lr = args.lr if args.lr is not None else (1e-3 if args.arch == "ann" else 3e-3)
+        clf = AudioClassifier(
+            architecture=args.arch,
+            encoder=args.encoder,
+            feature=args.feature,
+            hidden=_hidden(args.hidden),
+            steps=args.steps,
+            time_slices=args.time_slices,
+            neurons_per_channel=args.neurons_per_channel,
+            seed=args.seed,
+            run_dir=args.run_dir,
+            cache_dir=args.cache_dir,
+        )
+        clf.train(
+            dataset="esc50",
+            data_root=args.data,
+            epochs=args.epochs,
+            batch_size=args.batch_size,
+            lr=lr,
+            calibrate_activity=not args.no_calibrate,
+            verbose=not args.quiet and not args.json,
+        )
+        result = clf.evaluate(split="test", plots=True, verbose=not args.quiet and not args.json)
+        payload = {
+            "run_dir": str(clf.run_dir),
+            "architecture": clf.architecture,
+            "encoder": (clf.encoder_config or {}).get("encoder"),
+            "parameters": clf.info()["parameters"],
+            "test": result.summary(),
+        }
+        _print(payload, args.json)
+        return 0
+
+    if args.command == "evaluate":
+        from .api import AudioClassifier
+
+        clf = AudioClassifier.load(args.run_dir)
+        splits = ["train", "val", "test"] if args.all_splits else [args.split]
+        out = {}
+        for split in splits:
+            res = clf.evaluate(split=split, dataset="esc50" if args.data else None,
+                               data_root=args.data, plots=True)
+            out[split] = res.summary()
+        _print(out, args.json)
+        return 0
+
+    if args.command == "predict":
+        from .api import AudioClassifier
+
+        clf = AudioClassifier.load(args.run_dir)
+        rows = []
+        for path in args.files:
+            pred = clf.predict(path)
+            rows.append(
+                {
+                    "file": str(path),
+                    "label": pred.label,
+                    "confidence": round(pred.confidence, 4),
+                    "top_k": [[name, round(prob, 4)] for name, prob in pred.top_k(args.top_k, clf.classes)],
+                    "latency_ms": round(pred.latency_ms, 2),
+                    "spike_metrics": {k: round(float(v), 4) for k, v in pred.spike_metrics.items()},
+                }
+            )
+        _print(rows if args.json else rows[0] if len(rows) == 1 else rows, args.json or len(rows) == 1)
+        return 0
+
+    if args.command == "stream":
+        from .api import AudioClassifier
+
+        clf = AudioClassifier.load(args.run_dir)
+        result = clf.stream(args.file, window_s=args.window, overlap=args.overlap)
+        label, share = result.consensus()
+        payload = {
+            "file": args.file,
+            "consensus": label,
+            "vote_share": round(share, 4),
+            **result.summary(),
+            "windows": [
+                {
+                    "start_s": round(w.start_s, 2),
+                    "end_s": round(w.end_s, 2),
+                    "label": w.label,
+                    "confidence": round(w.confidence, 4),
+                    "latency_ms": round(w.latency_ms, 2),
+                }
+                for w in result.windows
+            ],
+        }
+        _print(payload, args.json)
+        return 0
+
+    if args.command == "encoders":
+        from ._core.encoding.encoders import list_encoders
+
+        _print(list_encoders(), args_json := True)
+        return 0
+
+    if args.command == "info":
+        from .api import AudioClassifier
+
+        clf = AudioClassifier.load(args.run_dir)
+        manifest = json.loads((Path(args.run_dir) / "manifest.json").read_text())
+        payload = {
+            "run_dir": args.run_dir,
+            "architecture": manifest.get("architecture"),
+            "encoder": manifest.get("encoder_config"),
+            "model_config": manifest.get("model_config"),
+            "feature_config": manifest.get("feature_config"),
+            "metrics": manifest.get("metrics"),
+            "dataset": (manifest.get("extra") or {}).get("dataset"),
+            "train_config": (manifest.get("extra") or {}).get("train_config"),
+            "parameters": clf.info()["parameters"],
+        }
+        _print(payload, args.json)
+        return 0
+
+    return 1  # pragma: no cover
+
+
+if __name__ == "__main__":
+    sys.exit(main())

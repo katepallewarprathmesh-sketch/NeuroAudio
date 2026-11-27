@@ -1,0 +1,71 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "neuroaudio"
+version = "0.1.0"
+description = "Event-driven audio classification: ANN vs SNN comparison on ESC-50"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "Apache-2.0" }
+authors = [{ name = "NeuroAudio contributors" }]
+keywords = [
+    "neuromorphic",
+    "spiking-neural-networks",
+    "audio-classification",
+    "esc50",
+    "snn",
+    "encoding",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: Apache Software License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+    "numpy>=1.24",
+    "scipy>=1.10",
+    "torch>=2.0",
+    "torchaudio>=2.0",
+    "librosa>=0.10",
+    "soundfile>=0.12",
+    "scikit-learn>=1.3",
+]
+
+[project.optional-dependencies]
+snn = ["snntorch>=0.9"]
+sensor2spike = ["sensor2spike"]  # install from source: pip install git+https://github.com/katepallewarprathmesh-sketch/sensor2spike
+viz = ["matplotlib>=3.7"]
+dev = ["pytest>=7.4", "matplotlib>=3.7"]
+all = ["snntorch>=0.9", "matplotlib>=3.7"]
+
+[project.scripts]
+neuroaudio = "neuroaudio.cli:main"
+
+[tool.setuptools]
+packages = [
+    "neuroaudio",
+    "neuroaudio._core",
+    "neuroaudio._core.data",
+    "neuroaudio._core.audio",
+    "neuroaudio._core.encoding",
+    "neuroaudio._core.models",
+    "neuroaudio._core.inference",
+    "neuroaudio._core.evaluation",
+    "neuroaudio._core.export",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "slow: long-running integration tests",
+    "dataset: tests that need a local ESC-50 copy",
+]
