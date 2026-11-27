@@ -24,16 +24,20 @@ from .api import (
     PreprocessConfig,
     SNNConfig,
     TrainConfig,
+    DeployedPipeline,
     build_encoder,
     compare_markdown,
     export_results,
+    export_snn_deployment,
+    list_devices,
     list_encoders,
     list_transforms,
+    register_device,
     stream_file,
 )
 from ._core.encoding.encoders import ENCODERS, encoder_from_state, spike_statistics
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
 __all__ = [
     "AudioClassifier",
@@ -49,6 +53,10 @@ __all__ = [
     "build_encoder",
     "list_encoders",
     "list_transforms",
+    "DeployedPipeline",
+    "export_snn_deployment",
+    "list_devices",
+    "register_device",
     "encoder_from_state",
     "spike_statistics",
     "stream_file",

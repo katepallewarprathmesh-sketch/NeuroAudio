@@ -1,0 +1,42 @@
+{
+  "run": "runs/snn_population",
+  "note": "device boundary and numerical parity; weights not committed",
+  "device_paths": {
+    "device_side": [
+      "snn"
+    ],
+    "host_side": [
+      "preprocess",
+      "features",
+      "spike_encode",
+      "decode"
+    ]
+  },
+  "registered_devices": [
+    "host"
+  ],
+  "parity": {
+    "device": "host",
+    "samples": 64,
+    "top1_agreement": 1.0,
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "tolerance": 0.0001,
+    "consistent": true,
+    "latency_ms": {
+      "device_mean": 1.23,
+      "host_mean": 1.2271
+    },
+    "metadata": {
+      "device": "host",
+      "backend": "pytorch",
+      "threads": 1,
+      "parameters": 72375
+    }
+  },
+  "quantization": {
+    "bits": 8,
+    "scheme": "per_layer",
+    "activations": "float32"
+  }
+}

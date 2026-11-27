@@ -36,6 +36,12 @@ from ._core.data.dataset import ESC50, Split
 from ._core.data.loader import FeatureSet, normalise_from_train, split_features
 from ._core.encoding.encoders import SpikeEncoder, build_encoder, list_encoders, spike_statistics
 from ._core.encoding.transforms import TRANSFORMS, apply_transform, list_transforms
+from ._core.deploy import (
+    DeployedPipeline,
+    export_snn_deployment,
+    list_devices,
+    register_device,
+)
 from ._core.evaluation.metrics import ClassificationMetrics, classification_metrics
 from ._core.evaluation.profiling import measure_latency, measure_model, peak_rss_mb, snn_activity
 from ._core.evaluation.report import compare_markdown, plot_confusion, plot_training, save_report
@@ -59,6 +65,10 @@ __all__ = [
     "build_encoder",
     "list_encoders",
     "list_transforms",
+    "DeployedPipeline",
+    "export_snn_deployment",
+    "list_devices",
+    "register_device",
     "stream_file",
     "export_results",
     "compare_markdown",
@@ -641,6 +651,22 @@ class AudioClassifier:
         }
 
     # ---------------------------------------------------------------- inference
+    def deploy(self, device: str = "host") -> DeployedPipeline:
+        """Run the spiking stage on a device (``host`` by default) with parity checks."""
+        return DeployedPipeline(self._require_trained(), device=device)
+
+    def export_deployment(
+        self,
+        out_dir: str | Path,
+        *,
+        bits: int = 8,
+        device: str = "host",
+    ) -> dict:
+        """Write device-ready artefacts (topology, weight scales, encoder state)."""
+        return export_snn_deployment(
+            self._require_trained(), out_dir, bits=bits, device=device, classes=self.classes
+        )
+
     def predict(self, audio_path: str | Path, validate: bool = True) -> Prediction:
         """Classify one audio file; returns :class:`Prediction`."""
         return self._require_trained().predict(audio_path, validate=validate)

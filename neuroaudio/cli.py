@@ -39,7 +39,7 @@ def _print(payload: Any, as_json: bool) -> None:
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="neuroaudio", description="Event-driven audio classification (ANN vs SNN).")
-    p.add_argument("--version", action="version", version="neuroaudio 0.2.0")
+    p.add_argument("--version", action="version", version="neuroaudio 0.3.0")
     sub = p.add_subparsers(dest="command", required=True)
 
     # ---------------------------------------------------------------- train
@@ -88,9 +88,25 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--overlap", type=float, default=0.5)
     s.add_argument("--json", action="store_true")
 
+    # ------------------------------------------------------------- deploy
+    dp = sub.add_parser("deploy", help="run the spiking stage on a device and verify parity")
+    dp.add_argument("run_dir")
+    dp.add_argument("file", nargs="?", help="optional audio file to classify on the device")
+    dp.add_argument("--device", default="host", help="host (default) or a registered device")
+    dp.add_argument("--data", default=None, help="dataset root; enables parity on real clips")
+    dp.add_argument("--json", action="store_true")
+
+    ex = sub.add_parser("export-deployment", help="write device-ready artefacts for a run")
+    ex.add_argument("run_dir")
+    ex.add_argument("--out", required=True)
+    ex.add_argument("--bits", type=int, default=8)
+    ex.add_argument("--device", default="host")
+    ex.add_argument("--json", action="store_true")
+
     # ------------------------------------------------------------- misc
     sub.add_parser("encoders", help="list available spike encoders")
     sub.add_parser("transforms", help="list available feature front-ends")
+    sub.add_parser("devices", help="list registered deployment devices")
     info = sub.add_parser("info", help="show a run's configuration and metrics")
     info.add_argument("run_dir")
     info.add_argument("--json", action="store_true")
@@ -197,6 +213,52 @@ def main(argv: list[str] | None = None) -> int:
             ],
         }
         _print(payload, args.json)
+        return 0
+
+    if args.command == "deploy":
+        from ._core.deploy import list_devices
+        from .api import AudioClassifier
+
+        clf = AudioClassifier.load(args.run_dir)
+        dep = clf.deploy(device=args.device)
+        payload: dict = {"run": args.run_dir, "devices": list_devices(), "device": args.device}
+        if args.data:
+            clf.evaluate(split="val", dataset="esc50", data_root=args.data, plots=False)
+        feats = clf._features["val"].features if "val" in clf._features else None
+        if feats is not None:
+            payload["parity_input"] = "val split"
+            payload["parity"] = dep.verify(feats[:64]).as_dict()
+        else:
+            # no dataset at hand: verify numerics on a synthetic spike train of the
+            # model's own input shape (device equivalence only, not accuracy)
+            import numpy as _np
+
+            cols = int(clf.feature_config.get("n_mels", 64))
+            frames = 216
+            probe = _np.random.default_rng(0).standard_normal((16, cols, frames)).astype("float32")
+            payload["parity_input"] = "synthetic spike train"
+            payload["parity"] = dep.verify(probe).as_dict()
+        if args.file:
+            label, confidence = dep.predict_file(args.file)
+            payload["prediction"] = {"file": args.file, "label": label,
+                                     "confidence": round(confidence, 4)}
+        _print(payload, args.json)
+        return 0
+
+    if args.command == "export-deployment":
+        from .api import AudioClassifier
+
+        clf = AudioClassifier.load(args.run_dir)
+        payload = clf.export_deployment(args.out, bits=args.bits, device=args.device)
+        _print({"out": args.out, **payload}, args.json)
+        return 0
+
+    if args.command == "devices":
+        from ._core.deploy import list_devices as _list_devices
+
+        list_devices = _list_devices
+
+        _print(list_devices(), True)
         return 0
 
     if args.command == "transforms":

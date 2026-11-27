@@ -40,6 +40,12 @@ audio → preprocess → log-Mel/MFCC → spike encoding → SNN | ANN → metri
 - **Product-shaped API.** `train / evaluate / predict / stream` plus a CLI,
   `manifest.json` checkpoints that record every configuration choice, NeuroBench
   export, and a feature cache that makes reruns cheap.
+- **Hardware-ready by design.** The spiking stage runs behind a small device
+  contract (`run_spikes(codes) → class scores`), so the same network runs on the
+  host today and on a neuromorphic device tomorrow with one argument
+  (`deploy(device=...)`). Every deployment is checked against the host model on
+  the same spike trains, so parity is measured, not assumed; 8-bit per-layer
+  weight quantisation and a toolchain-ready artefact set come built in.
 - **Calibrated confidence.** Every prediction reports class probabilities, the
   top-2 `margin` and a `calibrated_confidence`, so downstream code can act on
   uncertainty instead of a bare argmax.
@@ -55,7 +61,7 @@ neuroaudio train --arch snn --encoder population --epochs 40 --data ../data/esc5
 neuroaudio predict runs/<run_dir> sample.wav
 neuroaudio evaluate runs/<run_dir> --data ../data/esc50 --all-splits
 neuroaudio stream runs/<run_dir> clip.wav --window 2.0 --overlap 0.5
-neuroaudio encoders && neuroaudio transforms
+neuroaudio encoders && neuroaudio transforms && neuroaudio devices
 ```
 
 ```python
@@ -110,8 +116,10 @@ averaging lifting the clip decision above the plain majority vote.
 | Streaming | `_core/inference/streaming.py` | tail-aligned windows, fidelity, posterior aggregation, smoothing |
 | Evaluation | `_core/evaluation/` | accuracy/F1/confusion, params, latency, SynOps, neuron updates |
 | Export | `_core/export/neurobench.py` | NeuroBench-style JSON |
+| Deployment | `_core/deploy/` | device contract + plugin registry, parity check, 8-bit quantisation, artefact export |
 
-Public API: `neuroaudio.api` (`AudioClassifier`, `EvalResult`, `DatasetRegistry`).
+Public API: `neuroaudio.api` (`AudioClassifier`, `EvalResult`, `DatasetRegistry`,
+`DeployedPipeline`).
 Everything under `_core/` is internal.
 
 ## Data
@@ -170,6 +178,31 @@ res.latency_summary()    # mean / p50 / p95 / max ms per window
 Windowed decisions are reported as adapted/demo output (`StreamResult.demo_mode`),
 never mixed into the benchmark numbers.
 
+## Deployment
+
+Only the spiking stage leaves the host; preprocessing, features, spike encoding
+and decoding stay in Python, which is how an embedded audio pipeline is
+normally split.
+
+```bash
+neuroaudio devices                                     # registered backends
+neuroaudio deploy runs/<run_dir> --device host --data ../data/esc50
+neuroaudio export-deployment runs/<run_dir> --out deploy/ --bits 8
+```
+
+```python
+dep = na.AudioClassifier.load("runs/<run_dir>").deploy("host")
+print(dep.verify(features[:64]).as_dict())   # top-1 agreement, max |Δprob|, latency
+dep.predict_file("clip.wav")                 # (label, confidence) on the device path
+```
+
+A backend is one small object — `name`, `available`, `run_spikes`, `describe` —
+registered with `na.register_device("my-chip", factory)`; the model, CLI and
+reports pick it up unchanged. `export-deployment` writes `topology.json`,
+`quantization.json` (per-layer integer scales), `encoder.json` and
+`deployment.json`, everything a device toolchain needs. Evidence:
+[`runs/deployment.json`](runs/deployment.json).
+
 ## Tests
 
 ```bash
@@ -198,6 +231,7 @@ neuroaudio/
     encoding/   spike encoders, feature front-ends (+ Sensor2Spike adapter)
     models/     LIF, ANN, SNN, training
     inference/  checkpoints, streaming
+    deploy/     device contract, parity check, quantisation, artefact export
     evaluation/ metrics, profiling, reports
     export/     NeuroBench records
 tests/          unit, integration, numerical, experimental suites

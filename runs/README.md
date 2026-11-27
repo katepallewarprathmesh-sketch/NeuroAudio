@@ -14,6 +14,7 @@ reproduced by re-running `tools/`.
 | `folds/fold_table.md` | 5-fold cross-validation summary |
 | `folds/<arch>_fold<k>/` | per-fold run artefacts |
 | `sensor2spike.json` | adapter round-trip evidence for all ten codings |
+| `deployment.json` | device boundary, host-parity result and quantisation settings |
 
 Reproduce:
 
@@ -22,4 +23,5 @@ python tools/run_experiments.py      --data ../data/esc50 --out runs
 python tools/run_fold_experiments.py --data ../data/esc50 --out runs/folds --epochs 40
 python tools/run_streaming_eval.py   --checkpoint runs/folds/snn_fold5 --data ../data/esc50
 python tools/verify_sensor2spike.py
+neuroaudio deploy runs/folds/snn_fold5 --device host --data ../data/esc50
 ```

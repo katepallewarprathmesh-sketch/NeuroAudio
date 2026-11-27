@@ -12,6 +12,7 @@
 | 8 | Inference interface + checkpoints + CLI | **done** | `_core/inference/classifier.py`, `cli.py` |
 | 9 | Streaming simulation | **done** | `_core/inference/streaming.py` |
 | 10 | ANN vs SNN evaluation + NeuroBench export | **done** | `_core/evaluation/`, `_core/export/neurobench.py`, `tools/run_experiments.py` |
+| 11 | Device deployment path (contract, parity, quantisation, export) | **done** | `_core/deploy/`, `neuroaudio deploy`, `neuroaudio export-deployment` |
 
 ## Acceptance criteria (§10)
 
@@ -42,6 +43,10 @@
   varying frames, and are part of the feature-cache fingerprint.
 * **Window-aware streaming** keeps the receptive field intact for short windows,
   analyses the clip tail, reports per-window fidelity and aggregates posteriors.
+* **Deployment is a boundary, not a rewrite.** The spiking stage runs behind a
+  small device contract and is verified against the host model on identical
+  spike trains, with per-layer integer scales and a toolchain-ready export, so
+  moving to silicon does not change the pipeline above it.
 * **Activity counters are labelled as such.** SynOps and neuron updates are
   analytical counts from the simulated activity, and the NeuroBench export
   carries `energy: null`; no energy claim is made anywhere.
