@@ -1,17 +1,18 @@
-# ---- data & caches (never committed) ----
-data/
-cache/
-*.npz
+# ---- data & caches (never committed; patterns are root-anchored so they
+# ---- never touch source packages such as neuroaudio/_core/data) ----
+/data/
+/cache/
+/*.npz
 
 # ---- model weights: reproducible by re-running tools/, too big for git ----
-runs/*/model.pt
-runs/*/*/model.pt
+/runs/*/model.pt
+/runs/*/*/model.pt
 *.pt
 *.pth
 *.ckpt
 
 # ---- internal notes, kept local on purpose ----
-docs/
+/docs/
 
 # ---- python / tooling noise ----
 __pycache__/
