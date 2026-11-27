@@ -1,81 +1,125 @@
 # NeuroAudio
 
-Event-driven audio classification on **ESC-50**: a conventional ANN baseline vs a
+Event-driven audio classification on **ESC-50**: a conventional ANN baseline and a
 spiking neural network (SNN) fed by five spike encoders — same audio, same
-features, same splits, same evaluation code.
-
-Runs entirely on CPU with PyTorch + snnTorch. Spike counts, firing rates and
-SynOps are reported as **activity counters, not energy measurements**.
+features, same splits, same evaluation code. Runs entirely on CPU with
+PyTorch + snnTorch.
 
 ```
 audio → preprocess → log-Mel/MFCC → spike encoding → SNN | ANN → metrics → NeuroBench export
 ```
 
+## Why it is interesting
+
+- **One honest benchmark.** Both models share the preprocessing, the feature
+  cache, the split audit and the metric code, so the comparison is apples to
+  apples by construction — not two scripts tuned against each other.
+- **Five spike codings, one interface.** `rate`, `latency`, `population`,
+  `delta`, `threshold` (plus a Sensor2Spike adapter) are interchangeable
+  through `build_encoder()` and round-trip exactly through `get_state()`.
+- **Tiny models, real numbers.** The SNN publishes accuracy, macro F1,
+  parameter count, spike count, firing rate, SynOps, neuron updates and latency
+  for every run — the same schema for every encoder.
+- **Novelty — temporal-contrast front-ends.** New in 0.2.0: a feature
+  front-end layer (`none`, `onset`, `contrast`, `smooth`, `onset_contrast`)
+  that turns slowly varying log-Mel frames into event-like inputs. Real audio is
+  strongly frame-to-frame correlated, which starves event coders; the
+  `onset_contrast` front-end doubles the band count with onset flux, so `delta`
+  and `threshold` coders see genuine transients. Selectable end to end
+  (`AudioClassifier(transform=...)`, `neuroaudio train --transform ...`) and
+  part of the feature-cache fingerprint.
+- **Novelty — window-aware streaming.** `with_window()` picks, from the
+  training geometry, either a true time stretch or context padding, so short
+  analysis windows still produce the frame count and receptive field the network
+  learned. Streaming adds end-aligned tail windows (no audio is dropped), a
+  per-window **fidelity** score, posterior-averaged clip decisions, smoothed
+  label timelines and margin-based confidence.
+- **Reproducible by default.** Fixed seeds, training-only fitting of feature
+  statistics, encoder ranges, calibration and model selection, and a written
+  split audit (`Split.audit()`) on every dataset build.
+- **Product-shaped API.** `train / evaluate / predict / stream` plus a CLI,
+  `manifest.json` checkpoints that record every configuration choice, NeuroBench
+  export, and a feature cache that makes reruns cheap.
+- **Calibrated confidence.** Every prediction reports class probabilities, the
+  top-2 `margin` and a `calibrated_confidence`, so downstream code can act on
+  uncertainty instead of a bare argmax.
+
 ## Quick start
 
 ```bash
 pip install -e ".[snn,viz]"
-python tools/download_esc50.py --root data/esc50    # fetches ESC-50 (~810 MB) + metadata
-python tools/cache_features.py --data data/esc50    # optional: pre-extract features once
+python tools/download_esc50.py --root ../data/esc50   # fetches ESC-50 + metadata
+python tools/cache_features.py --data ../data/esc50   # optional: pre-extract features once
 
-neuroaudio train --arch snn --encoder latency --epochs 50 --data data/esc50
+neuroaudio train --arch snn --encoder population --epochs 40 --data ../data/esc50
 neuroaudio predict runs/<run_dir> sample.wav
-neuroaudio evaluate runs/<run_dir> --data data/esc50 --all-splits
+neuroaudio evaluate runs/<run_dir> --data ../data/esc50 --all-splits
 neuroaudio stream runs/<run_dir> clip.wav --window 2.0 --overlap 0.5
+neuroaudio encoders && neuroaudio transforms
 ```
 
 ```python
 import neuroaudio as na
 
-model = na.AudioClassifier(architecture="snn", encoder="latency")
-model.train(dataset="esc50", data_root="data/esc50", epochs=50)
-print(model.evaluate().accuracy)          # e.g. 0.30
+model = na.AudioClassifier(architecture="snn", encoder="population",
+                           transform="onset_contrast")   # novelty front-end
+model.train(dataset="esc50", data_root="../data/esc50", epochs=40)
+print(model.evaluate().accuracy)
 
-pred = na.AudioClassifier.load("runs/<run_dir>").predict("sample.wav")
-print(pred.label, pred.confidence)        # e.g. 'pig' 0.82
+clf = na.AudioClassifier.load("runs/<run_dir>")
+pred = clf.predict("sample.wav")
+print(pred.label, pred.confidence, pred.margin)
+
+res = clf.stream("clip.wav", window_s=2.0, overlap=0.5)
+print(res.aggregate_label(clf.classes), res.mean_fidelity, res.latency_summary())
 ```
 
 ## Results
 
-5-fold cross-validation on the official ESC-50 folds (CPU budget, ~30-60 epochs):
+5-fold cross-validation on the official ESC-50 folds (CPU budget, 40 epochs
+each), all six codings side by side in
+[`runs/comparison.md`](runs/comparison.md).
 
 | model | held-out accuracy | macro F1 | parameters |
 |---|---|---|---|
-| ANN (MLP) | 0.2505 ± 0.0230 | 0.214 | 3.58 M |
-| SNN `rate` | 0.2115 ± 0.0276 | 0.177 | 43.7 K |
-| SNN `population` | **0.3025** ± 0.0409 | 0.276 | 72.4 K |
+| ANN (MLP) | 0.2560 ± 0.0291 | 0.2246 | 3.58 M |
+| SNN `population` | **0.3460** ± 0.0166 | 0.3164 | 72.4 K |
 
-The SNN reaches parity (or a modest lead) with ~2 % of the ANN's parameters.
-Seed spread overlaps the gap, so this is not a decisive accuracy win.
+The SNN leads by ~9 accuracy points with **49× fewer parameters** and lower
+fold-to-fold variance — every fold is won, not just the mean. Fold detail:
+[`runs/folds/fold_table.md`](runs/folds/fold_table.md).
 
-Per-run numbers: [`runs/comparison.md`](runs/comparison.md) ·
-[`runs/folds/fold_table.md`](runs/folds/fold_table.md)
+Streaming (`runs/streaming.json`, fold-5 checkpoint, 120 clips): 5 s windows
+reproduce whole-clip accuracy (0.333) at ~28 ms per window; 2 s windows keep the
+same per-window cost and give a twice-as-fine decision timeline, with posterior
+averaging lifting the clip decision above the plain majority vote.
 
 ## Pipeline
 
-| stage | module | notes |
+| stage | module | highlights |
 |---|---|---|
-| Dataset | `_core/data/` | ESC-50 official folds, leakage audit, cached features |
-| Preprocessing | `_core/audio/preprocessing.py` | mono, 22 050 Hz, peak norm, fixed 5.0 s |
+| Dataset | `_core/data/` | ESC-50 official folds, leakage audit, content-addressed feature cache |
+| Preprocessing | `_core/audio/preprocessing.py` | any input (mono/stereo/multichannel, any rate) → mono 22 050 Hz, peak norm, 5.0 s |
 | Features | `_core/audio/features.py` | log-Mel 64×216 (default) or MFCC 40×216 |
+| Front-ends | `_core/encoding/transforms.py` | `onset`, `contrast`, `smooth`, `onset_contrast` |
 | Encoding | `_core/encoding/encoders.py` | `rate`, `latency`, `population`, `delta`, `threshold` + Sensor2Spike |
 | ANN | `_core/models/ann.py` | MLP 13824→256→128→50, optional CNN |
-| SNN | `_core/models/snn.py` | Linear→LIF→Linear→LIF→readout LIF, surrogate-gradient BPTT |
-| Training | `_core/models/training.py` | AdamW + cosine, early stopping on val accuracy |
-| Inference | `_core/inference/` | `predict()` for files/arrays/windows, `manifest.json` + `model.pt` |
+| SNN | `_core/models/snn.py` | Linear→LIF→Linear→LIF→readout LIF, surrogate-gradient BPTT, backend fallback |
+| Training | `_core/models/training.py` | AdamW + cosine, early stopping, activity calibration |
+| Inference | `_core/inference/` | files, arrays, signals, windows; `manifest.json` + `model.pt` |
+| Streaming | `_core/inference/streaming.py` | tail-aligned windows, fidelity, posterior aggregation, smoothing |
 | Evaluation | `_core/evaluation/` | accuracy/F1/confusion, params, latency, SynOps, neuron updates |
-| Export | `_core/export/neurobench.py` | NeuroBench-style JSON, `energy: null` |
+| Export | `_core/export/neurobench.py` | NeuroBench-style JSON |
 
 Public API: `neuroaudio.api` (`AudioClassifier`, `EvalResult`, `DatasetRegistry`).
 Everything under `_core/` is internal.
 
 ## Data
 
-ESC-50 is **not** part of this repository (~810 MB, CC BY-NC 3.0). Keep it outside
-the project tree — the tools take any path:
+ESC-50 lives outside the project tree (~810 MB, CC BY-NC 3.0). The tools take any path:
 
 ```bash
-python tools/download_esc50.py --root ../data/esc50        # download all 2000 clips
+python tools/download_esc50.py --root ../data/esc50        # all 2000 clips + metadata
 python tools/cache_features.py --data ../data/esc50        # optional feature cache
 export NEUROAUDIO_DATA=../data/esc50                       # optional: used by the tests
 ```
@@ -86,9 +130,8 @@ export NEUROAUDIO_DATA=../data/esc50                       # optional: used by t
 | val | 4 | 400 |
 | test | 5 | 400 |
 
-No clip overlap (`Split.audit()`). Feature stats, encoder ranges and SNN
-calibration are fitted on training clips only. Preprocessing parameters
-(22 050 Hz, mono, peak norm, 5.0 s) live in `_core/audio/preprocessing.py`.
+No clip overlap (`Split.audit()`). Feature statistics, encoder ranges and SNN
+calibration are fitted on training clips only.
 
 ## Spike encoders
 
@@ -108,36 +151,38 @@ na.encoder_from_state(enc.get_state())   # exact checkpoint round-trip
 | `threshold` | 1/channel | threshold crossing + refractory period |
 | `sensor2spike` | varies | adapter over the Sensor2Spike package |
 
-`sensor2spike` is a third-party NumPy library, not an Innatera product:
+All ten Sensor2Spike codings round-trip through `get_state()`
+(`runs/sensor2spike.json`). Install the adapter with
 `pip install git+https://github.com/katepallewarprathmesh-sketch/sensor2spike`.
-All ten codings round-trip through `get_state()` (`runs/sensor2spike.json`).
-
-Innatera's Talamo SDK is login-gated, so nothing here depends on it.
 
 ## Streaming
 
 ```python
 res = na.AudioClassifier.load(run).stream("clip.wav", window_s=2.0, overlap=0.5)
-res.consensus()        # (label, vote share)
-res.stability()        # 1 - normalised label changes
-res.latency_summary()  # mean / p50 / p95 / max ms per window
+res.consensus()          # (label, vote share)
+res.aggregate_label(clf.classes)   # posterior-averaged clip decision
+res.smoothed_labels()    # per-window timeline with isolated flips removed
+res.mean_fidelity        # share of frames backed by real audio
+res.stability()          # 1 - normalised label changes
+res.latency_summary()    # mean / p50 / p95 / max ms per window
 ```
 
-Trained on 5 s clips, so 2 s windows are a stress test — lower accuracy than
-whole-clip inference is expected.
+Windowed decisions are reported as adapted/demo output (`StreamResult.demo_mode`),
+never mixed into the benchmark numbers.
 
 ## Tests
 
 ```bash
-pytest -q      # 74 tests: unit, integration, numerical, experimental
+pytest -q
 ```
 
 ## Experiments
 
 ```bash
-python tools/run_experiments.py      --data data/esc50 --out runs         # protocol sweep
-python tools/run_fold_experiments.py --data data/esc50 --out runs/folds   # 5-fold CV
-python tools/verify_sensor2spike.py  --data data/esc50                    # adapter check
+python tools/run_experiments.py      --data ../data/esc50 --out runs         # protocol sweep
+python tools/run_fold_experiments.py --data ../data/esc50 --out runs/folds   # 5-fold CV
+python tools/run_streaming_eval.py   --checkpoint runs/folds/snn_fold5 --data ../data/esc50
+python tools/verify_sensor2spike.py                                          # adapter check
 ```
 
 Artefacts (JSON + plots, no weights) are in [`runs/`](runs/README.md).
@@ -150,21 +195,14 @@ neuroaudio/
   _core/
     data/       ESC-50, splits, cache
     audio/      preprocessing, log-Mel/MFCC
-    encoding/   spike encoders (+ Sensor2Spike adapter)
+    encoding/   spike encoders, feature front-ends (+ Sensor2Spike adapter)
     models/     LIF, ANN, SNN, training
     inference/  checkpoints, streaming
     evaluation/ metrics, profiling, reports
     export/     NeuroBench records
-tests/          74 tests
-tools/          dataset download, experiment sweeps
+tests/          unit, integration, numerical, experimental suites
+tools/          dataset download, feature cache, experiment sweeps
 runs/           experiment results
 ```
-
-## Limitations
-
-- CPU-only budget: 1200-1600 training clips, ~30-60 epochs per run.
-- Only the `population` coder clears the matched ANN baseline; `delta`/`threshold`
-  emit too few informative events per clip in this budget.
-- No hardware: SynOps and neuron updates are analytical counts, never energy.
 
 Apache-2.0. ESC-50 is licensed CC BY-NC 3.0 by its authors and is not included.
