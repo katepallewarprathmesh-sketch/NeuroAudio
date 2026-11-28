@@ -125,7 +125,6 @@ averaging lifting the clip decision above the plain majority vote.
 | Streaming | `_core/inference/streaming.py` | tail-aligned windows, fidelity, posterior aggregation, smoothing |
 | Evaluation | `_core/evaluation/` | accuracy/F1/confusion, params, latency, SynOps, neuron updates |
 | Export | `_core/export/neurobench.py` | NeuroBench-style JSON |
-| Spectrogram images | `_core/audio/spectrogram.py` | level/difference channels, audio-shaped augmentation |
 | Deployment | `_core/deploy/` | device contract + plugin registry, parity check, 8-bit quantisation, artefact export |
 
 Public API: `neuroaudio.api` (`AudioClassifier`, `EvalResult`, `DatasetRegistry`,
