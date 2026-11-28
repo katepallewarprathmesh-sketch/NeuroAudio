@@ -25,9 +25,9 @@ is in [`CHECKLIST.md`](CHECKLIST.md).
 | 3 | **Neuromorphic-friendly training** | BPTT on binary spikes with fast-sigmoid surrogate gradients, training-only activity calibration, validation-based selection |
 | 4 | **Streaming, real-time inference** | tail-aligned windows, per-window fidelity, posterior-averaged decisions, smoothed timelines, latency per window |
 | 5 | **Accuracy vs sparsity** | spike-activity penalty + firing-rate controller (`--sparsity-penalty`); the measured trade-off curve ships as evidence |
-| 6 | **CPU inference benchmarks** | encoder + model latency per sample, and how it scales with encoding steps — measured, CPU-only, two threads |
+| 6 | **CPU inference benchmarks** | encoder + model latency per sample, throughput, and how cost scales with encoding steps — measured, CPU-only, two threads |
 | 7 | **Hardware-aware resource estimates** | fixed-point datapath (int8 weights, 16-bit membrane, integer decay), quantisation-aware training, and a report that separates measured / simulated / estimated numbers |
-| 8 | **Reproducible deployment pathway** | device contract → parity check → 8-bit per-layer quantisation → `topology.json` / `quantization.json` / `encoder.json` export |
+| 8 | **Reproducible deployment pathway** | device contract → host-parity check → per-layer integer scales → `topology.json` / `quantization.json` / `encoder.json` export, with a roadmap to evaluation hardware |
 
 ## Why it is interesting
 
