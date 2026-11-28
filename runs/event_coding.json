@@ -18,10 +18,9 @@
       "steps": 100,
       "spikes_per_sample": 31.978019205729165,
       "binary": true,
-      "val": 0.1975,
-      "test": 0.1375,
-      "epoch": 9,
-      "seconds": 95
+      "seconds": 95,
+      "test_acc": 0.1375,
+      "val_acc": 0.1975
     },
     {
       "front_end": "raw frames + latency",
@@ -29,10 +28,9 @@
       "steps": 100,
       "spikes_per_sample": 1.0,
       "binary": true,
-      "val": 0.3125,
-      "test": 0.2675,
-      "epoch": 17,
-      "seconds": 90
+      "seconds": 90,
+      "test_acc": 0.2675,
+      "val_acc": 0.3125
     },
     {
       "front_end": "raw frames + rate",
@@ -40,10 +38,9 @@
       "steps": 100,
       "spikes_per_sample": 47.3566796875,
       "binary": true,
-      "val": 0.17,
-      "test": 0.14,
-      "epoch": 18,
-      "seconds": 68
+      "seconds": 68,
+      "test_acc": 0.14,
+      "val_acc": 0.17
     },
     {
       "front_end": "onset events d2",
@@ -51,10 +48,9 @@
       "steps": 50,
       "spikes_per_sample": 2.904576822916667,
       "binary": true,
-      "val": 0.0425,
-      "test": 0.0425,
-      "epoch": 9,
-      "seconds": 37
+      "seconds": 37,
+      "test_acc": 0.0425,
+      "val_acc": 0.0425
     },
     {
       "front_end": "onset events d4",
@@ -62,10 +58,9 @@
       "steps": 50,
       "spikes_per_sample": 1.4522884114583334,
       "binary": true,
-      "val": 0.04,
-      "test": 0.0325,
-      "epoch": 10,
-      "seconds": 39
+      "seconds": 39,
+      "test_acc": 0.0325,
+      "val_acc": 0.04
     }
   ],
   "feature_augmentation": [
