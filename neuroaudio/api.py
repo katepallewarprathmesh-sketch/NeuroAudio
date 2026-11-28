@@ -236,6 +236,10 @@ class AudioClassifier:
         threshold: float = 1.0,
         time_slices: int = 4,
         snn_backend: str = "snntorch",
+        neuron: str = "lif",
+        recurrent: float = 0.0,
+        synapse_sparsity: float = 0.0,
+        temporal_pooling: str = "mean",
         device: str = "cpu",
         seed: int = 0,
         run_dir: str | Path | None = None,
@@ -281,6 +285,10 @@ class AudioClassifier:
         self.beta, self.threshold = beta, threshold
         self.time_slices = int(time_slices)
         self.snn_backend = snn_backend
+        self.neuron = neuron
+        self.recurrent = float(recurrent)
+        self.synapse_sparsity = float(synapse_sparsity)
+        self.temporal_pooling = temporal_pooling
         self.cache_dir = Path(cache_dir)
 
         stamp = time.strftime("%Y%m%d-%H%M%S")
@@ -397,6 +405,10 @@ class AudioClassifier:
             dropout=float(self.dropout),
             backend=self.snn_backend,
             time_slices=self.time_slices,
+            neuron=self.neuron,
+            recurrent=self.recurrent,
+            synapse_sparsity=self.synapse_sparsity,
+            temporal_pooling=self.temporal_pooling,
         )
         return SNNModel(cfg)
 

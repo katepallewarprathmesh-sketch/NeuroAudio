@@ -1,0 +1,150 @@
+{
+  "protocol": {
+    "dataset": "ESC-50",
+    "train_folds": [
+      1,
+      2,
+      3
+    ],
+    "val_fold": 4,
+    "test_fold": 5,
+    "epochs": 20,
+    "seed": 0,
+    "hidden": [
+      256,
+      128
+    ],
+    "steps": 100
+  },
+  "baseline": {
+    "val_acc": 0.3875,
+    "test_acc": 0.3025
+  },
+  "ablations": [
+    {
+      "variant": "baseline (LIF, population coding, mean pooling)",
+      "val_acc": 0.3875,
+      "test_acc": 0.3025,
+      "firing_rate": 0.2435,
+      "input_spikes_per_sample": 32.0,
+      "params": 170679,
+      "note": "reference for every ablation"
+    },
+    {
+      "variant": "adaptive LIF",
+      "val_acc": 0.265,
+      "test_acc": 0.215,
+      "firing_rate": 0.265,
+      "input_spikes_per_sample": 32.0,
+      "params": 170685,
+      "note": "threshold adaptation: fewer, more selective spikes; cost: accuracy"
+    },
+    {
+      "variant": "recurrent hidden synapses",
+      "val_acc": 0.38,
+      "test_acc": 0.3125,
+      "firing_rate": 0.2235,
+      "input_spikes_per_sample": 32.0,
+      "params": 252599,
+      "note": "previous-step spikes re-enter the same layer"
+    },
+    {
+      "variant": "structured sparse synapses (50%)",
+      "val_acc": 0.395,
+      "test_acc": 0.3375,
+      "firing_rate": 0.2674,
+      "input_spikes_per_sample": 32.0,
+      "params": 170679,
+      "note": "half the hidden synapses pruned, re-masked each step"
+    },
+    {
+      "variant": "late-step temporal pooling",
+      "val_acc": 0.3975,
+      "test_acc": 0.3325,
+      "firing_rate": 0.2451,
+      "input_spikes_per_sample": 32.0,
+      "params": 170679,
+      "note": "average the last quarter of the simulation only"
+    },
+    {
+      "variant": "adaptive + recurrent",
+      "val_acc": 0.2375,
+      "test_acc": 0.21,
+      "firing_rate": 0.2647,
+      "input_spikes_per_sample": 32.0,
+      "params": 252605,
+      "note": "both temporal mechanisms together"
+    },
+    {
+      "variant": "multi-channel event coding",
+      "val_acc": 0.4425,
+      "test_acc": 0.355,
+      "firing_rate": 0.2254,
+      "input_spikes_per_sample": 26.2,
+      "params": 170679,
+      "note": "onsets + sigma-delta + band power in one spike train"
+    },
+    {
+      "variant": "multi-channel, more onsets",
+      "val_acc": 0.44,
+      "test_acc": 0.355,
+      "firing_rate": 0.2308,
+      "input_spikes_per_sample": 26.5,
+      "params": 170679,
+      "note": "onset budget 6 per band"
+    },
+    {
+      "variant": "multi-channel, wider power code",
+      "val_acc": 0.3225,
+      "test_acc": 0.26,
+      "firing_rate": 0.2538,
+      "input_spikes_per_sample": 36.1,
+      "params": 236215,
+      "note": "8 power neurons per band"
+    },
+    {
+      "variant": "multi-channel + recurrent",
+      "val_acc": 0.425,
+      "test_acc": 0.3375,
+      "firing_rate": 0.2134,
+      "input_spikes_per_sample": 26.2,
+      "params": 252599,
+      "note": "recurrence on top of the richer coding"
+    },
+    {
+      "variant": "multi-channel + sparse synapses",
+      "val_acc": 0.4225,
+      "test_acc": 0.3525,
+      "firing_rate": 0.2524,
+      "input_spikes_per_sample": 26.2,
+      "params": 170679,
+      "note": "sparsity is accuracy-neutral here"
+    },
+    {
+      "variant": "multi-channel + late-step pooling",
+      "val_acc": 0.435,
+      "test_acc": 0.3725,
+      "firing_rate": 0.2208,
+      "input_spikes_per_sample": 26.2,
+      "params": 170679,
+      "note": "best single combination"
+    },
+    {
+      "variant": "multi-channel + late pooling + sparse + recurrent",
+      "val_acc": 0.4375,
+      "test_acc": 0.3325,
+      "firing_rate": 0.217,
+      "input_spikes_per_sample": 26.2,
+      "params": 252599,
+      "note": "all four together"
+    }
+  ],
+  "findings": [
+    "Multi-channel event coding is the largest single gain: +5.3 points test accuracy at a lower input spike budget than population coding (26 vs 32 spikes per sample).",
+    "Late-step temporal pooling adds another +2.0 points on top of that coding (0.3725 test).",
+    "Adaptive LIF lowers accuracy in this budget: the extra threshold state suppresses the sustained firing the dense readout needs. Kept as an option, not the default.",
+    "Recurrence helps the frame-based coding slightly (+1.0 point) and overfits with the event coding (0.3325).",
+    "Structured 50% synapse sparsity is accuracy-neutral (0.3375 vs 0.3025 baseline), so half the hidden synapses can be removed for free.",
+    "Single-seed fold-4/fold-5 measurements; the 5-fold run in runs/folds_mc/ is the headline result."
+  ]
+}

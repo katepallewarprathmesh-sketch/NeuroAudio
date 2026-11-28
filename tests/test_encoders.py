@@ -57,7 +57,8 @@ def test_encoder_registry_lists_all():
     names = {e["name"] for e in list_encoders()}
     assert set(NATIVE) <= names
     assert set(NATIVE) <= set(ENCODERS)
-    assert set(ENCODERS) - set(NATIVE) <= {"event"}  # event-timing front-end
+    # extra coders beyond the five native ones: onset-event and multi-channel
+    assert set(ENCODERS) - set(NATIVE) <= {"event", "multichannel"}
 
 
 def test_spike_statistics(feats):
@@ -96,3 +97,19 @@ def test_sensor2spike_adapter_if_installed(feats):
     assert spikes.shape == (4, 30, feats.shape[1])
     restored = encoder_from_state(enc.get_state())
     np.testing.assert_array_equal(spikes, restored.encode(feats))
+
+
+def test_multichannel_event_encoder_is_binary_and_richer(feats):
+    from neuroaudio._core.encoding.encoders import MultichannelEventEncoder
+
+    enc = MultichannelEventEncoder(steps=50, power_neurons=4).fit(feats)
+    n, bands = feats.shape[0], feats.shape[1]
+    spikes = enc.encode(feats)
+    assert spikes.shape == (n, 50, bands * (enc.delay_classes + 2) + bands * enc.power_neurons)
+    assert set(np.unique(spikes)) <= {0, 1}
+    # three channel families are present: onsets, sigma-delta and band power
+    onset = spikes[:, :, : bands * enc.delay_classes]
+    delta = spikes[:, :, bands * enc.delay_classes : bands * (enc.delay_classes + 2)]
+    power = spikes[:, :, bands * (enc.delay_classes + 2) :]
+    assert onset.sum() > 0 and delta.sum() > 0 and power.sum() > 0
+    assert enc.config()["encoder"] == "multichannel"

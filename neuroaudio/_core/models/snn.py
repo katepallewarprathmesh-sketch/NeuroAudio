@@ -38,7 +38,7 @@ from typing import Any
 import torch
 import torch.nn as nn
 
-from .neurons import LifLayer, SNN_BACKENDS
+from .neurons import AdaptiveLifLayer, LifLayer, SNN_BACKENDS
 
 __all__ = ["SNNConfig", "SNNModel", "SNNOutput"]
 
@@ -55,6 +55,11 @@ class SNNConfig:
     dropout: float = 0.1
     backend: str = "snntorch"  # "snntorch" | "native"
     time_slices: int = 4
+    neuron: str = "lif"        # "lif" | "adaptive" (adaptive LIF, extra threshold state)
+    recurrent: float = 0.0     # gain of the recurrent synapse between steps (0 disables)
+    synapse_sparsity: float = 0.0  # fraction of hidden synapses pruned to zero (structured mask)
+    temporal_pooling: str = "mean"  # "mean" | "last" (last = attention-free late-step pooling)
+    evidence_pooling: str = "last"  # "last" (checkpoint default) | "mean" over all steps
 
     def as_dict(self) -> dict:
         return {
@@ -68,6 +73,11 @@ class SNNConfig:
             "dropout": self.dropout,
             "backend": self.backend,
             "time_slices": self.time_slices,
+            "neuron": self.neuron,
+            "recurrent": self.recurrent,
+            "synapse_sparsity": self.synapse_sparsity,
+            "temporal_pooling": self.temporal_pooling,
+            "evidence_pooling": self.evidence_pooling,
         }
 
 
@@ -83,6 +93,7 @@ class SNNOutput:
     layer_spikes: list[float] = field(default_factory=list)  # spikes per hidden layer
     input_spikes: float = 0.0  # non-zero entries of the prepared input
     batch: int = 0
+    evidence: torch.Tensor | None = None  # (B, classes) decoded evidence before logit mixing
 
 
 class SNNModel(nn.Module):
@@ -98,18 +109,7 @@ class SNNModel(nn.Module):
         # encoder width (otherwise large encoders leave the LIF either silent or
         # saturated and no class evidence reaches the readout).
         self._init_fan_in_scaling()
-        self.lif = nn.ModuleList(
-            [
-                LifLayer(
-                    beta=cfg.beta,
-                    threshold=cfg.threshold,
-                    learn_beta=cfg.learn_beta,
-                    learn_threshold=cfg.learn_threshold,
-                    backend=cfg.backend,
-                )
-                for _ in range(len(cfg.hidden))
-            ]
-        )
+        self.lif = nn.ModuleList([self._make_neuron() for _ in range(len(cfg.hidden))])
         # Output (readout) LIF: the spec's "spike decoder" — class evidence is
         # carried by the readout neurons' spike rate, not a raw current sum.
         self.out_lif = LifLayer(
@@ -120,8 +120,65 @@ class SNNModel(nn.Module):
             backend=cfg.backend,
         )
         self.drop = nn.Dropout(cfg.dropout)
+        # Recurrent synapses: previous-step hidden spikes feed the same layer's
+        # membrane, so the layer integrates its own recent history (temporal
+        # integration) instead of only the feed-forward stream.
+        self.rec = nn.ModuleList(
+            [nn.Linear(d, d, bias=False) for d in cfg.hidden] if cfg.recurrent > 0 else []
+        )
+        if cfg.recurrent > 0:
+            for layer in self.rec:
+                nn.init.zeros_(layer.weight)
+        # Structured pruned connectivity: an integer weight mask baked into the
+        # buffers, so the sparse pattern survives checkpointing and quantisation.
+        self._masks: list[torch.Tensor] = []
+        if cfg.synapse_sparsity > 0:
+            self._build_masks(cfg.synapse_sparsity)
         # decoding weights: (membrane, spike-rate) mixture, both O(1) scale
         self.decode = nn.Parameter(torch.tensor([1.0, 1.0]))
+
+    def _make_neuron(self) -> nn.Module:
+        cfg = self.cfg
+        kwargs = dict(
+            beta=cfg.beta,
+            threshold=cfg.threshold,
+            learn_beta=cfg.learn_beta,
+            learn_threshold=cfg.learn_threshold,
+            backend=cfg.backend,
+        )
+        if cfg.neuron == "adaptive":
+            return AdaptiveLifLayer(**kwargs)
+        if cfg.neuron != "lif":
+            raise ValueError(f"unknown neuron type {cfg.neuron!r}")
+        return LifLayer(**kwargs)
+
+    def _build_masks(self, density: float) -> None:
+        """Random per-output prune mask over the hidden weight matrices."""
+        if not 0.0 <= density < 1.0:
+            raise ValueError("synapse_sparsity must be in [0, 1)")
+        masks = []
+        for fc in self.fc[:-1]:
+            keep = torch.rand(fc.out_features, fc.in_features) >= density
+            masks.append(keep.to(fc.weight.dtype))
+        self._masks = masks
+        with torch.no_grad():
+            for fc, mask in zip(self.fc, masks):
+                fc.weight.mul_(mask)
+
+    def _apply_masks(self) -> None:
+        if len(self._masks) == 0:
+            return
+        for fc, mask in zip(self.fc, self._masks):
+            fc.weight.data.mul_(mask)
+
+    @torch.no_grad()
+    def prune_report(self) -> dict[str, float]:
+        """Measured fraction of zero weights per trainable matrix."""
+        report: dict[str, float] = {}
+        for i, fc in enumerate(self.fc):
+            zeros = float((fc.weight.detach() == 0).float().mean())
+            report[f"layer{i}_zero_fraction"] = round(zeros, 4)
+        return report
 
     @torch.no_grad()
     def calibrate_activity(
@@ -239,6 +296,8 @@ class SNNModel(nn.Module):
 
         ``spikes``: ``(B, T, F)`` in {0,1}. Returns logits ``(B, classes)``.
         """
+        if len(self._masks) > 0 and self.training:
+            self._apply_masks()
         x = self.prepare_input(spikes.float())
         b, t, _ = x.shape
         mems = [layer.init_state((b, dim), x.device) for layer, dim in zip(self.lif, self._dims())]
@@ -256,11 +315,19 @@ class SNNModel(nn.Module):
         updates = 0
         layer_spikes = [0.0] * len(self.lif)
         input_spikes = float((x > 0).sum().detach())
+        prev_spikes = [torch.zeros(b, d, device=x.device) for d in self._dims()]
+        pool_start = 0 if self.cfg.temporal_pooling == "mean" else int(0.75 * t)
+        last_out_mem = torch.zeros(b, self.cfg.num_classes, device=x.device)
+        pooled_readout = torch.zeros(b, self.cfg.num_classes, device=x.device)
+        pooled_n = 0
         for step in range(t):
             h = x[:, step]
             for i, (fc, lif) in enumerate(zip(self.fc, self.lif)):
                 cur = fc(self.drop(h) if self.training and self.cfg.dropout > 0 else h)
+                if self.cfg.recurrent > 0:
+                    cur = cur + self.cfg.recurrent * self.rec[i](prev_spikes[i])
                 spk, mems[i] = lif(cur, mems[i])
+                prev_spikes[i] = spk
                 total += float(spk.sum().detach())
                 layer_spikes[i] += float(spk.sum().detach())
                 updates += spk.numel()
@@ -275,9 +342,20 @@ class SNNModel(nn.Module):
             #   * running mean (= readout spike rate, the rate code)
             # normalised leaky integration: fixed point == mean readout current
             out_mem = self.cfg.beta * out_mem + (1.0 - self.cfg.beta) * readout
+            last_out_mem = out_mem
             rate = rate + (readout_spk - rate) / (step + 1)
+            if step >= pool_start:                       # late-step (or full) pooling
+                pooled_readout = pooled_readout + readout
+                pooled_n += 1
             if out_spikes is not None:
                 out_spikes[step] = readout
+        if self.cfg.temporal_pooling == "last":
+            out_mem = pooled_readout / max(pooled_n, 1)
+        elif self.cfg.evidence_pooling == "last":
+            # documents the shipped default: the readout accumulator's final value
+            # (a leaky integration that early-stops decaying) rather than the
+            # running mean over the whole window
+            out_mem = last_out_mem
         logits = self.decode[0] * out_mem + self.decode[1] * rate
         # fold the time-slice batch axis back into the original batch,
         # averaging the per-slice evidence (geometry: (b, P, C) -> (b, C))
@@ -305,6 +383,7 @@ class SNNModel(nn.Module):
         return {
             "mem": [layer.init_state(tuple(batch_shape) + (d,)) for layer, d in zip(self.lif, self._dims())],
             "out_mem": torch.zeros(*batch_shape, self.cfg.num_classes),
+            "prev": [torch.zeros(*batch_shape, d) for d in self._dims()],
         }
 
     def step(self, x_step: torch.Tensor, state: dict) -> tuple[torch.Tensor, dict]:
@@ -312,7 +391,10 @@ class SNNModel(nn.Module):
         h = x_step
         for i, (fc, lif) in enumerate(zip(self.fc, self.lif)):
             cur = fc(h)
+            if self.cfg.recurrent > 0:
+                cur = cur + self.cfg.recurrent * self.rec[i](state["prev"][i])
             spk, state["mem"][i] = lif(cur, state["mem"][i])
+            state["prev"][i] = spk
             h = spk
         state["out_mem"] = state["out_mem"] + self.fc[-1](h)
         return h, state

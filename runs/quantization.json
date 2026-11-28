@@ -1,0 +1,94 @@
+{
+  "protocol": {
+    "checkpoint": "runs/folds_mc/snn_fold5 (multichannel coding, late-step pooling)",
+    "eval_samples": 128,
+    "eval_split": "held-out fold 5",
+    "qat_train_samples": 600,
+    "seed": 0
+  },
+  "float_accuracy": 0.3359375,
+  "post_training_int8_accuracy": 0.203125,
+  "qat_int8_accuracy": 0.234375,
+  "qat_float_accuracy": 0.3203125,
+  "qat_train_acc": {
+    "before": 0.67166668176651,
+    "after": 0.6866666674613953
+  },
+  "qat_config": {
+    "bits": 8,
+    "epochs": 3,
+    "batch_size": 64,
+    "lr": 0.0005,
+    "weight_decay": 0.0001,
+    "patience": 0,
+    "seed": 0,
+    "per_channel": true
+  },
+  "integer_datapath": {
+    "float_accuracy": 0.3359375,
+    "formats": [
+      {
+        "weight_bits": 8,
+        "state_bits": 16,
+        "decay_bits": 8,
+        "act_bits": 8,
+        "per_channel": true,
+        "overflow": "saturate",
+        "headroom": 8.0,
+        "agreement_with_float": 0.5390625,
+        "mean_abs_logit_diff": 0.8241479396820068,
+        "max_abs_logit_diff": 7.2381792068481445,
+        "accuracy": 0.2109375,
+        "float_accuracy": 0.3359375
+      },
+      {
+        "weight_bits": 8,
+        "state_bits": 8,
+        "decay_bits": 8,
+        "act_bits": 8,
+        "per_channel": true,
+        "overflow": "saturate",
+        "headroom": 8.0,
+        "agreement_with_float": 0.53125,
+        "mean_abs_logit_diff": 1.569857120513916,
+        "max_abs_logit_diff": 8.431360244750977,
+        "accuracy": 0.21875,
+        "float_accuracy": 0.3359375
+      },
+      {
+        "weight_bits": 4,
+        "state_bits": 16,
+        "decay_bits": 8,
+        "act_bits": 8,
+        "per_channel": true,
+        "overflow": "saturate",
+        "headroom": 8.0,
+        "agreement_with_float": 0.5078125,
+        "mean_abs_logit_diff": 0.8812786936759949,
+        "max_abs_logit_diff": 6.887550354003906,
+        "accuracy": 0.234375,
+        "float_accuracy": 0.3359375
+      },
+      {
+        "weight_bits": 8,
+        "state_bits": 16,
+        "decay_bits": 4,
+        "act_bits": 8,
+        "per_channel": true,
+        "overflow": "saturate",
+        "headroom": 8.0,
+        "agreement_with_float": 0.578125,
+        "mean_abs_logit_diff": 0.7442875504493713,
+        "max_abs_logit_diff": 6.711584091186523,
+        "accuracy": 0.2265625,
+        "float_accuracy": 0.3359375
+      }
+    ]
+  },
+  "reading": [
+    "Per-channel symmetric int8 weights cost 13.3 points on this small from-scratch network (0.3359 -> 0.2031): the weights are already tightly clustered, so 8 bits per channel leaves little resolution.",
+    "Quantisation-aware fine-tuning recovers 3.1 of those points (0.2031 -> 0.2344) at a small float cost (0.3359 -> 0.3203), which is the expected behaviour: the weights move onto the grid.",
+    "The full integer datapath (int8 weights, int16 membrane, integer decay) tracks the int8 float-arithmetic model, so neuron-state precision is not the bottleneck at 16 bits.",
+    "Conclusion: 8-bit deployment of this network needs quantisation-aware training from the start, not post-training rounding. Reported as a measured limitation, not hidden."
+  ]
+}

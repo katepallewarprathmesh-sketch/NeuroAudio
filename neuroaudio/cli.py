@@ -39,7 +39,7 @@ def _print(payload: Any, as_json: bool) -> None:
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="neuroaudio", description="Event-driven audio classification (ANN vs SNN).")
-    p.add_argument("--version", action="version", version="neuroaudio 0.5.0")
+    p.add_argument("--version", action="version", version="neuroaudio 0.6.0")
     sub = p.add_subparsers(dest="command", required=True)
 
     # ---------------------------------------------------------------- train
@@ -57,6 +57,13 @@ def build_parser() -> argparse.ArgumentParser:
     t.add_argument("--hidden", default="256,128", help="comma-separated hidden widths")
     t.add_argument("--steps", type=int, default=100, help="encoder time steps")
     t.add_argument("--time-slices", type=int, default=4)
+    t.add_argument("--neuron", choices=["lif", "adaptive"], default="lif",
+                   help="LIF or adaptive LIF (extra threshold-adaptation state)")
+    t.add_argument("--recurrent", type=float, default=0.0,
+                   help="gain of the recurrent hidden-state synapse (0 = feed-forward)")
+    t.add_argument("--synapse-sparsity", type=float, default=0.0,
+                   help="fraction of hidden synapses pruned to zero")
+    t.add_argument("--temporal-pooling", choices=["mean", "last"], default="mean")
     t.add_argument("--neurons-per-channel", type=int, default=8)
     t.add_argument("--seed", type=int, default=0)
     t.add_argument("--run-dir", default=None)
@@ -114,12 +121,73 @@ def build_parser() -> argparse.ArgumentParser:
     info = sub.add_parser("info", help="show a run's configuration and metrics")
     info.add_argument("run_dir")
     info.add_argument("--json", action="store_true")
+    hw = sub.add_parser(
+        "hardware", help="hardware-oriented report: memory, SynOps, latency, energy estimate"
+    )
+    hw.add_argument("run_dir")
+    hw.add_argument("--data", default=None, help="ESC-50 root (needed to encode real clips)")
+    hw.add_argument("--samples", type=int, default=128)
+    hw.add_argument("--bits", type=int, default=8, help="integer weight precision")
+    hw.add_argument("--state-bits", type=int, default=16)
+    hw.add_argument("--headroom", type=float, default=8.0,
+                    help="state range as a multiple of the firing threshold")
+    hw.add_argument("--out", default=None, help="write the report as JSON")
+    hw.add_argument("--json", action="store_true")
+
     return p
 
 
 def _hidden(spec: str) -> tuple[int, ...]:
     return tuple(int(v) for v in spec.split(",") if v.strip())
 
+
+
+def _hardware_batch(clf, data_root: str | None, samples: int):
+    """Encoded spikes + labels for the hardware report (real clips when possible)."""
+    import numpy as np
+    import torch
+
+    if data_root:
+        from ._core.data.dataset import ESC50
+
+        ds = ESC50(Path(data_root), validate=False)
+        split = ds.split(test_fold=5, val_fold=4, seed=0)
+        clips = list(split.test)[:samples]
+        feats = np.stack([clf._features_or_extract(c) if hasattr(clf, "_features_or_extract")
+                          else _extract_features(clf, c) for c in clips])
+        labels = np.array([c.target for c in clips], dtype=np.int64)
+    else:
+        g = np.random.default_rng(0)
+        feats = g.normal(size=(min(samples, 32), clf.feature_config["n_mels"], 216)).astype(np.float32)
+        labels = None
+    spikes = clf.encoder.encode(feats) if clf.encoder is not None else feats
+    return torch.as_tensor(np.asarray(spikes, dtype=np.float32)), labels
+
+
+def _extract_features(clf, clip):
+    """One clip -> features, through the same config objects the model was trained with."""
+    from ._core.audio.features import build_extractor
+    from ._core.audio.preprocessing import PreprocessConfig, preprocess
+
+    extractor = build_extractor(clf.feature_config)
+    cfg = clf.preprocess_config
+    pre_cfg = cfg if isinstance(cfg, PreprocessConfig) else PreprocessConfig(**cfg)
+    wave = preprocess(clip.path, config=pre_cfg)
+    return extractor.extract_waveform(wave)
+
+
+def _activity_from(clf, spikes):
+    """Measured hidden spike activity for the given batch."""
+    from ._core.models.sparsity import activity_report
+
+    with __import__("torch").no_grad():
+        out = clf.model(spikes, return_output=True)
+    report = activity_report(out)
+    return {
+        "timesteps": int(spikes.shape[1]),
+        "spikes_per_sample": report["spikes"] / max(spikes.shape[0], 1),
+        "firing_rate": report["firing_rate"],
+    }
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
@@ -136,6 +204,10 @@ def main(argv: list[str] | None = None) -> int:
             hidden=_hidden(args.hidden),
             steps=args.steps,
             time_slices=args.time_slices,
+            neuron=args.neuron,
+            recurrent=args.recurrent,
+            synapse_sparsity=args.synapse_sparsity,
+            temporal_pooling=args.temporal_pooling,
             neurons_per_channel=args.neurons_per_channel,
             seed=args.seed,
             run_dir=args.run_dir,
@@ -296,7 +368,50 @@ def main(argv: list[str] | None = None) -> int:
             "parameters": clf.info()["parameters"],
         }
         _print(payload, args.json)
+
+    if args.command == "hardware":
+        from .api import AudioClassifier
+        from ._core.deploy.hardware import hardware_document
+
+        clf = AudioClassifier.load(args.run_dir)
+        spikes, labels = _hardware_batch(clf, args.data, args.samples)
+        activity = _activity_from(clf, spikes)
+        doc = hardware_document(
+            clf.model, spikes, activity=activity, labels=labels,
+            state_bits=args.state_bits, weight_bits=args.bits, headroom=args.headroom,
+        )
+        doc["run_dir"] = str(args.run_dir)
+        if args.out:
+            Path(args.out).parent.mkdir(parents=True, exist_ok=True)
+            Path(args.out).write_text(json.dumps(doc, indent=2))
+        if args.json:
+            print(json.dumps(doc, indent=2))
+        else:
+            lat = doc["latency"]
+            mem = doc["memory"]
+            syn = doc["compute"]
+            print(f"parameters        : {mem['parameters']:,}")
+            print(f"weights int{args.bits}     : {mem['weight_bytes']['int'] / 1024:.1f} KB "
+                  f"(fp32 {mem['weight_bytes']['float32'] / 1024:.1f} KB)")
+            print(f"membrane state    : {mem['state_bytes_per_inference']['membrane']:.0f} B / sample")
+            print(f"neuron updates    : {syn['neuron_updates']:,}")
+            print(f"dense SynOps      : {syn['dense_synaptic_operations']:,}")
+            if "event_driven_synaptic_operations" in syn:
+                print(f"event-driven      : {syn['event_driven_synaptic_operations']:,} "
+                      f"({syn['savings_vs_dense']:.0%} below dense)")
+            print(f"latency / sample  : {lat['mean_ms_per_sample']:.2f} ms "
+                  f"({lat['throughput_samples_per_s']:.0f} samples/s)")
+            print(f"energy            : {doc['energy']['event_driven_mj']:.4f} mJ "
+                  f"[estimate, energy_is_estimate=true]")
+            for row in doc["quantization"]["formats"]:
+                acc = row.get("accuracy")
+                line = (f"int{row['weight_bits']}/state{row['state_bits']}: "
+                        f"agreement {row['agreement_with_float']:.3f}")
+                if acc is not None:
+                    line += f", accuracy {acc:.4f}"
+                print(line)
         return 0
+    return 0
 
     return 1  # pragma: no cover
 

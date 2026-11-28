@@ -5,13 +5,13 @@ neuromorphic engineering — each one, and where this repository shows it.
 
 | # | Requirement | Where it lives | Evidence |
 |---|---|---|---|
-| 1 | **Audio → spike pipeline** | `_core/audio/` (preprocess, log-Mel/MFCC), `_core/encoding/` (six coders + onset-event front-end) | `runs/event_coding.json`, `runs/sensor2spike.json` |
-| 2 | **Custom spiking network** | `_core/models/snn.py` — `Linear → LIF → Linear → LIF → readout LIF`, digital neurons with linear leakage, learnable decay, per-layer calibration | `runs/comparison.md` |
+| 1 | **Audio → spike pipeline** | `_core/audio/` (preprocess, log-Mel/MFCC), `_core/encoding/` (seven coders incl. multi-channel event coding) | `runs/event_coding.json`, `runs/ablations.json` |
+| 2 | **Custom spiking network** | `_core/models/snn.py` — `Linear → LIF → Linear → LIF → readout LIF`, digital neurons with linear leakage, adaptive LIF, recurrence, sparse masks, per-layer calibration | `runs/comparison.md`, `runs/ablations.json` |
 | 3 | **Neuromorphic-friendly training** | `_core/models/training.py` — BPTT through fast-sigmoid surrogate gradients, activity calibration on training data only, label smoothing, gradient clipping, early stopping | `runs/folds/summary.json` |
 | 4 | **Streaming, real-time inference** | `_core/inference/streaming.py` — tail-aligned windows, fidelity score, posterior aggregation, label smoothing, per-window latency | `runs/streaming.json` |
 | 5 | **Accuracy vs sparsity** | `_core/models/sparsity.py` + `--sparsity-penalty` — L1 spike-activity shaping and a target-firing-rate controller | `runs/sparsity.json`, `runs/sparsity.png` |
 | 6 | **CPU inference benchmarks** | `runs/benchmarks.json` — encoder + model latency per sample, timestep scaling | `runs/benchmarks.png`, `runs/benchmarks_steps.png` |
-| 7 | **Hardware-aware resource estimates** | `tools/resource_estimate.py` — weights, integer storage, neuron updates, SynOps, event-driven savings from measured activity | `runs/resources.json` |
+| 7 | **Hardware-aware resource estimates** | `_core/deploy/fixedpoint.py` (integer weights, 16-bit membrane, integer decay), `_core/deploy/qat.py`, `_core/deploy/hardware.py`, `neuroaudio hardware` | `runs/hardware.json`, `runs/quantization.json`, `runs/resources.json` |
 | 8 | **Reproducible deployment pathway** | `_core/deploy/` — device contract, parity check, 8-bit per-layer quantisation, artefact export; `runs/deployment.json` | `runs/deployment.json` |
 
 ## 1 · Audio → spike pipeline
@@ -53,6 +53,14 @@ Strong penalties raise readout activity rather than lowering it — the optimise
 trades hidden silence for louder output spikes — which is exactly why the
 per-layer controller exists instead of one global weight.
 
+## 5b · Coding and architecture ablations
+
+Thirteen variants are measured on one split: adaptive LIF, recurrence, structured
+synapse sparsity, late-step pooling, multi-channel coding, each alone and
+combined. Multi-channel coding (+5.3 points) and late-step pooling (+2.0) carry
+the gain; adaptive LIF and recurrence cost accuracy at this budget and ship as
+options with their numbers attached (`runs/ablations.json`).
+
 ## 6 · CPU inference benchmarks
 
 Encoder and model latency are measured per sample on a CPU-only machine with two
@@ -63,9 +71,17 @@ sweep showing cost scaling with unrolled timesteps.
 
 `tools/resource_estimate.py` reads a checkpoint manifest and reports parameter
 count, per-layer shapes, integer vs fp32 storage, neuron updates, dense SynOps and
-the event-driven SynOps implied by measured firing rates. The shipped topology:
-70.7 KB of int8 weights, 38.4 K neuron updates and 1.55 M event-driven synaptic
-operations per inference — 78 % below the dense worst case.
+the event-driven SynOps implied by measured firing rates.
+
+`_core/deploy/fixedpoint.py` goes further: it *executes* the integer datapath
+(int8 weights with per-channel scales, 16-bit saturating membrane, integer decay,
+integer threshold compare and reset) and the tests pin its parity against the
+float model. `_core/deploy/qat.py` adds quantisation-aware fine-tuning, and
+`neuroaudio hardware` produces the full report. Headline for the shipped model:
+70.7 KB of int8 weights, 38.4 K neuron updates, 5.77 M event-driven synaptic
+operations (20 % below the dense bound at a 0.80 firing rate), 1.29 ms per sample
+and a 0.0052 mJ analytical energy estimate — every figure labelled measured,
+simulated or estimated.
 
 ## 8 · Reproducible deployment pathway
 
@@ -79,9 +95,14 @@ and `deployment.json` for a device toolchain.
 
 ```bash
 python tools/run_fold_experiments.py --data ../data/esc50 --out runs/folds   # points 2, 3
+python tools/run_fold_experiments.py --data ../data/esc50 --out runs/folds_mc \
+    --kinds snn --encoder multichannel --temporal-pooling last --epochs 40   # 1, 2, 5
 python tools/run_streaming_eval.py --checkpoint runs/folds/snn_fold5 --data ../data/esc50  # 4
 python tools/resource_estimate.py --run runs/folds/snn_fold5 --neurons-per-sample 8258 \
     --out runs/resources.json                                                # 7
+neuroaudio hardware runs/folds_mc/snn_fold5 --data ../data/esc50 --out runs/hardware.json  # 7
+python tools/hardware_report.py --run runs/folds_mc/snn_fold5 --data ../data/esc50 \
+    --out runs/hardware.json                                                # 7
 neuroaudio deploy runs/folds/snn_fold5 --device host --data ../data/esc50    # 8
 neuroaudio export-deployment runs/folds/snn_fold5 --out deploy/ --bits 8     # 8
 ```

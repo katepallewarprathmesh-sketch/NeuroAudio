@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "neuroaudio"
-version = "0.5.0"
+version = "0.6.0"
 description = "Event-driven audio classification: ANN vs SNN comparison on ESC-50"
 readme = "README.md"
 requires-python = ">=3.10"

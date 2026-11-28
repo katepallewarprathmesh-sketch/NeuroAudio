@@ -19,6 +19,10 @@ reproduced by re-running `tools/`.
 | `sparsity.json`, `sparsity.png` | accuracy vs spike-activity trade-off across penalty strengths |
 | `benchmarks.json`, `benchmarks*.png` | CPU latency per sample (encoder + model) and timestep scaling |
 | `resources.json` | hardware-aware resource budget: storage, neuron updates, SynOps, event savings |
+| `ablations.json` | 13-variant ablation: coding, adaptive LIF, recurrence, sparsity, pooling |
+| `folds_mc/fold_table.md` | 5-fold result for the shipped multi-channel recipe |
+| `hardware.json` | memory, SynOps, latency, energy estimate, integer-format comparison |
+| `quantization.json` | post-training int8 vs quantisation-aware fine-tuning, measured |
 
 Reproduce:
 
@@ -29,5 +33,9 @@ python tools/run_streaming_eval.py   --checkpoint runs/folds/snn_fold5 --data ..
 python tools/verify_sensor2spike.py
 python tools/resource_estimate.py --run runs/folds/snn_fold5 --neurons-per-sample 8258 \
     --out runs/resources.json
+python tools/hardware_report.py --run runs/folds_mc/snn_fold5 --data ../data/esc50 \
+    --out runs/hardware.json
+python tools/run_fold_experiments.py --data ../data/esc50 --out runs/folds_mc \
+    --kinds snn --encoder multichannel --temporal-pooling last --epochs 40
 neuroaudio deploy runs/folds/snn_fold5 --device host --data ../data/esc50
 ```

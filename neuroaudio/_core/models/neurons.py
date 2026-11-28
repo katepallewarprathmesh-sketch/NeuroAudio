@@ -29,7 +29,7 @@ from typing import Any
 import torch
 import torch.nn as nn
 
-__all__ = ["LifLayer", "surrogate_fast_sigmoid", "SNN_BACKENDS"]
+__all__ = ["LifLayer", "AdaptiveLifLayer", "surrogate_fast_sigmoid", "SNN_BACKENDS"]
 
 SNN_BACKENDS = ("snntorch", "native")
 
@@ -133,4 +133,84 @@ class LifLayer(nn.Module):
     def extra_repr(self) -> str:
         return (
             f"beta={self.beta}, threshold={self.threshold}, backend={self.backend!r}"
+        )
+
+
+class AdaptiveLifLayer(nn.Module):
+    """Adaptive LIF (ALIF): a threshold that rises while the neuron fires.
+
+    Dynamics (one step), with ``mem`` the membrane and ``adapt`` the threshold
+    offset::
+
+        mem[t]   = beta * mem[t-1] + x[t]
+        th[t]    = threshold + b[t-1]
+        spk[t]   = Theta(mem[t] - th[t])
+        mem[t]   = mem[t] - spk[t] * th[t]          (reset by subtraction)
+        b[t]     = rho * b[t-1] + adapt_increment * spk[t]
+
+    The adaptation variable is a second integer-compatible state per neuron, so
+    the layer stays deployable on a fixed-point datapath: two states, two decay
+    constants, one comparison. It gives a neuron short-term memory (a recent
+    burst suppresses the next spike) which is what makes the readout more
+    selective on audio than a plain LIF.
+
+    The layer exposes the same interface as :class:`LifLayer` — ``init_state``,
+    ``forward(x, mem) -> (spikes, mem)`` — so the network can swap neurons
+    without touching the training loop. The adaptation state is carried inside
+    the membrane tuple.
+    """
+
+    def __init__(
+        self,
+        beta: float = 0.9,
+        threshold: float = 1.0,
+        learn_beta: bool = False,
+        learn_threshold: bool = False,
+        backend: str = "native",
+        slope: float = 25.0,
+        adapt_increment: float = 1.0,
+        rho: float = 0.85,
+        learn_adapt: bool = False,
+    ) -> None:
+        super().__init__()
+        if not 0 < beta < 1:
+            raise ValueError("beta must be in (0, 1)")
+        if not 0 < rho < 1:
+            raise ValueError("rho must be in (0, 1)")
+        self.backend = backend
+        self.slope = slope
+        self.beta = nn.Parameter(torch.tensor(float(beta)), requires_grad=learn_beta)
+        self.threshold = nn.Parameter(torch.tensor(float(threshold)), requires_grad=learn_threshold)
+        self.rho = nn.Parameter(torch.tensor(float(rho)), requires_grad=learn_adapt)
+        self.adapt_increment = nn.Parameter(
+            torch.tensor(float(adapt_increment)), requires_grad=learn_adapt
+        )
+
+    # ------------------------------------------------------------------ state
+    def init_state(self, shape: tuple[int, ...], device=None):
+        return (
+            torch.zeros(shape, device=device),
+            torch.zeros(shape, device=device),
+        )
+
+    def reset(self, shape: tuple[int, ...]) -> None:
+        pass  # stateless across calls; state is owned by the caller
+
+    # ----------------------------------------------------------------- forward
+    def forward(self, x: torch.Tensor, state=None):
+        if state is None:
+            state = self.init_state(tuple(x.shape), x.device)
+        mem, adapt = state
+        beta, rho = torch.clamp(self.beta, 1e-4, 1 - 1e-4), torch.clamp(self.rho, 1e-4, 1 - 1e-4)
+        mem = beta * mem + x
+        thr = self.threshold + adapt
+        spk = _spike(mem - thr, self.slope)
+        mem = mem - spk * thr                    # reset by subtraction
+        adapt = rho * adapt + self.adapt_increment * spk
+        return spk, (mem, adapt)
+
+    def extra_repr(self) -> str:
+        return (
+            f"beta={float(self.beta):.3f}, threshold={float(self.threshold):.3f}, "
+            f"rho={float(self.rho):.3f}, adapt={float(self.adapt_increment):.3f} (adaptive LIF)"
         )

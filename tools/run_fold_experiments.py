@@ -38,7 +38,9 @@ from neuroaudio._core.data.dataset import ESC50  # noqa: E402
 DEFAULTS = {
     "ann": {"epochs": 60, "lr": 2e-3, "batch_size": 64, "hidden": "256,128", "dropout": 0.3},
     "snn": {"epochs": 60, "lr": 3e-3, "batch_size": 64, "hidden": "256,128", "steps": 100,
-            "time_slices": 4, "neurons_per_channel": 8, "transform": "none"},
+            "time_slices": 4, "neurons_per_channel": 8, "transform": "none",
+            "neuron": "lif", "recurrent": 0.0, "synapse_sparsity": 0.0, "temporal_pooling": "mean",
+            "qat_epochs": 0, "qat_bits": 8},
 }
 
 
@@ -56,8 +58,9 @@ def _clean(result: EvalResult) -> dict:
     }
 
 
-def train_fold(kind: str, fold: int, data_root: str, out_dir: Path, cfg: dict) -> dict:
-    tag = f"{kind}_fold{fold}"
+def train_fold(kind: str, fold: int, data_root: str, out_dir: Path, cfg: dict,
+               tag_suffix: str = "") -> dict:
+    tag = f"{kind}_fold{fold}{tag_suffix}"
     run_dir = out_dir / tag
     kwargs = {
         "architecture": kind,
@@ -72,6 +75,10 @@ def train_fold(kind: str, fold: int, data_root: str, out_dir: Path, cfg: dict) -
             steps=cfg["steps"],
             time_slices=cfg["time_slices"],
             neurons_per_channel=cfg["neurons_per_channel"],
+            neuron=cfg.get("neuron", "lif"),
+            recurrent=float(cfg.get("recurrent", 0.0)),
+            synapse_sparsity=float(cfg.get("synapse_sparsity", 0.0)),
+            temporal_pooling=cfg.get("temporal_pooling", "mean"),
         )
     else:
         kwargs["dropout"] = cfg.get("dropout", 0.3)
@@ -115,6 +122,15 @@ def train_fold(kind: str, fold: int, data_root: str, out_dir: Path, cfg: dict) -
     y_val = torch.from_numpy(np.asarray(clf._features["val"].targets, np.int64))
     fitter = fit_ann if kind == "ann" else fit_snn
     clf.history, clf.train_info = fitter(clf.model, train_t, y_train, val_t, y_val, train_cfg)
+
+    qat_info = None
+    if kind == "snn" and int(cfg.get("qat_epochs", 0) or 0) > 0:
+        from neuroaudio._core.deploy.qat import QATConfig, qat_finetune
+
+        qat_info = qat_finetune(
+            clf.model, train_t, y_train, val_t, y_val,
+            QATConfig(epochs=int(cfg["qat_epochs"]), bits=int(cfg.get("qat_bits", 8)), seed=0),
+        )
     train_s = time.perf_counter() - t0
     clf._save()
 
@@ -131,6 +147,12 @@ def train_fold(kind: str, fold: int, data_root: str, out_dir: Path, cfg: dict) -
         "train_info": {k: v for k, v in (clf.train_info or {}).items() if k != "config"},
         "history": clf.history,
         "calibration": clf.calibration,
+        "qat": ({"train_acc_before": qat_info["train_acc_before"],
+                 "train_acc_after": qat_info["train_acc_after"],
+                 "val_acc_before": qat_info["val_acc_before"],
+                 "val_acc_after": qat_info["val_acc_after"],
+                 "best_epoch": qat_info["best_epoch"],
+                 "config": qat_info["config"]} if qat_info else None),
         "split": split.summary(),
         "test": test,
         "val": val,
@@ -198,6 +220,14 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--epochs", type=int, default=0, help="override epochs for both")
     ap.add_argument("--transform", default="none", help="SNN feature front-end")
     ap.add_argument("--encoder", default="population", help="SNN encoder for the fold sweep")
+    ap.add_argument("--neuron", default="lif", choices=["lif", "adaptive"])
+    ap.add_argument("--recurrent", type=float, default=0.0)
+    ap.add_argument("--synapse-sparsity", type=float, default=0.0)
+    ap.add_argument("--temporal-pooling", default="mean", choices=["mean", "last"])
+    ap.add_argument("--tag-suffix", default="", help="extra tag suffix, e.g. -mcpool")
+    ap.add_argument("--qat-epochs", type=int, default=0,
+                    help="quantisation-aware fine-tune epochs after training (0 = off)")
+    ap.add_argument("--qat-bits", type=int, default=8)
     args = ap.parse_args(argv)
 
     out_dir = Path(args.out)
@@ -214,17 +244,23 @@ def main(argv: list[str] | None = None) -> int:
         cfg["encoder"] = args.encoder if kind == "snn" else None
         if kind == "snn":
             cfg["transform"] = args.transform
+            cfg["neuron"] = args.neuron
+            cfg["recurrent"] = args.recurrent
+            cfg["synapse_sparsity"] = args.synapse_sparsity
+            cfg["temporal_pooling"] = args.temporal_pooling
+            cfg["qat_epochs"] = args.qat_epochs
+            cfg["qat_bits"] = args.qat_bits
         if args.epochs:
             cfg["epochs"] = args.epochs
             cfg["patience"] = args.epochs
         for fold in folds:
-            tag = f"{kind}_fold{fold}"
+            tag = f"{kind}_fold{fold}{args.tag_suffix}"
             if tag in done:
                 print(f"skip {tag} (done)", flush=True)
                 continue
             print(f"=== {tag} ===", flush=True)
             try:
-                record = train_fold(kind, fold, args.data, out_dir, cfg)
+                record = train_fold(kind, fold, args.data, out_dir, cfg, args.tag_suffix)
             except Exception as exc:  # noqa: BLE001
                 print(f"  FAILED: {exc}", file=sys.stderr, flush=True)
                 traceback.print_exc()

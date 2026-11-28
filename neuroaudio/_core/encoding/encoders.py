@@ -643,6 +643,128 @@ def spike_statistics(spikes: np.ndarray) -> dict[str, float]:
     }
 
 
+
+# ======================================================================================
+# Multi-channel event coding: onsets + sigma-delta + band power, one spike train
+# ======================================================================================
+@register_encoder
+class MultichannelEventEncoder(SpikeEncoder):
+    """Three asynchronous event channels per band, coded together.
+
+    Onset-event coding alone is extremely sparse: a clip yields a few hundred
+    spikes, which is close to the integration limit of a dense LIF stack.
+    Acoustic information, however, arrives on several *asynchronous* channels:
+
+    * **onset** — rising spectral flux (a transient happened, and when),
+    * **delta** — sigma-delta up/down neurons (the band is still moving),
+    * **power** — population coding of the band level (how loud, sustained).
+
+    Each channel keeps its own timing and its own input neurons, so the network
+    sees transients *and* sustained content in one spike tensor. The result is
+    still binary and still delay-codable, but far richer than onsets alone —
+    multi-channel event encoding as a neuromorphic audio front-end does it.
+
+    Layout of the output neurons, per band ``b``::
+
+        onset : b * (delay_classes + 2)
+        delta : b * (delay_classes + 2) + delay_classes   (+ up/down)
+        power : offset_power + b * power_neurons
+    """
+
+    name = "multichannel"
+    description = "Multi-channel event coding: onsets + sigma-delta + band power"
+
+    def __init__(self, steps: int = 100, seed: int | None = 0,
+                 delay_classes: int = 2, threshold_scale: float = 1.5,
+                 median_window: int = 9, max_events_per_band: int = 3,
+                 refractory_frames: int = 2, delta_threshold: float = 0.1,
+                 power_neurons: int = 4, power_sigma: float = 0.25) -> None:
+        super().__init__(steps=steps, seed=seed)
+        self.delay_classes = int(delay_classes)
+        self.threshold_scale = float(threshold_scale)
+        self.median_window = int(median_window)
+        self.max_events_per_band = int(max_events_per_band)
+        self.refractory_frames = int(refractory_frames)
+        self.delta_threshold = float(delta_threshold)
+        self.power_neurons = int(power_neurons)
+        self.power_sigma = float(power_sigma)
+
+    # ------------------------------------------------------------------ shape
+    @property
+    def _bands(self) -> int:
+        return int(self.feature_min_.shape[0]) if self.feature_min_ is not None else 0
+
+    @property
+    def num_neurons(self) -> int:
+        bands = self._bands
+        return bands * (self.delay_classes + 2) + bands * self.power_neurons
+
+    # ----------------------------------------------------------------- encode
+    def _encode_one(self, x: np.ndarray, rng: np.random.Generator) -> np.ndarray:
+        from .events import detect_events, encode_events
+
+        bands = x.shape[0]
+        frames = np.asarray(x, dtype=np.float32).T          # (frames, bands)
+        onset_cfg = self._onset_config(bands)
+        events = detect_events(frames, onset_cfg)[0]
+        onset = encode_events(events, bands, onset_cfg)      # (steps, bands*delay_classes)
+        onset_width = bands * self.delay_classes
+
+        values = _resample(x, self.steps)                    # (bands, steps)
+        delta = self._delta_channel(values, bands)           # (steps, bands*2)
+        power = self._power_channel(values, bands)           # (steps, bands*power_neurons)
+        return np.concatenate([onset, delta, power], axis=1).astype(np.uint8)
+
+    def _onset_config(self, bands: int):
+        from .events import EventConfig
+
+        return EventConfig(
+            n_bands=bands,
+            steps=self.steps,
+            delay_classes=self.delay_classes,
+            threshold_scale=self.threshold_scale,
+            median_window=self.median_window,
+            max_events_per_band=self.max_events_per_band,
+            refractory_frames=self.refractory_frames,
+        )
+
+    def _delta_channel(self, values: np.ndarray, bands: int) -> np.ndarray:
+        """Sigma-delta up/down events on the normalised band level."""
+        spikes = np.zeros((self.steps, 2 * bands), np.uint8)
+        recon = np.zeros(bands, np.float64)
+        step = 1.0 / max(self.steps // 4, 1)   # reconstruction step per spike
+        for t in range(self.steps):
+            err = values[:, t] - recon
+            up = err > self.delta_threshold
+            down = err < -self.delta_threshold
+            spikes[t, 0::2] = up.astype(np.uint8)
+            spikes[t, 1::2] = down.astype(np.uint8)
+            recon = recon + step * up - step * down
+        return spikes
+
+    def _power_channel(self, values: np.ndarray, bands: int) -> np.ndarray:
+        """Population coding of the instantaneous band level."""
+        centres = np.linspace(0.0, 1.0, self.power_neurons, dtype=np.float32)
+        act = np.exp(
+            -0.5 * ((values[:, :, None] - centres[None, None, :]) / max(self.power_sigma, 1e-6)) ** 2
+        )
+        act = act.transpose(0, 2, 1).reshape(-1, self.steps).T   # (steps, bands*R)
+        return _error_diffuse(act)
+
+    def config(self) -> dict[str, Any]:
+        return {
+            **super().config(),
+            "delay_classes": self.delay_classes,
+            "threshold_scale": self.threshold_scale,
+            "median_window": self.median_window,
+            "max_events_per_band": self.max_events_per_band,
+            "refractory_frames": self.refractory_frames,
+            "delta_threshold": self.delta_threshold,
+            "power_neurons": self.power_neurons,
+            "power_sigma": self.power_sigma,
+        }
+
+
 # ======================================================================================
 # Factory
 # ======================================================================================

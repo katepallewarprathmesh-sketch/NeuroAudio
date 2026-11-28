@@ -17,6 +17,11 @@
 | 13 | Activity shaping (spike-activity penalty, firing-rate controller) | **done** | `_core/models/sparsity.py`, `--sparsity-penalty` |
 | 14 | Hardware-aware resource estimates (storage, updates, SynOps) | **done** | `tools/resource_estimate.py` |
 | 15 | CPU inference benchmarks (latency, timestep scaling) | **done** | `runs/benchmarks.json` |
+| 16 | Multi-channel event coding (onsets + delta + band power) | **done** | encoder `multichannel` |
+| 17 | Adaptive LIF, recurrent synapses, temporal pooling | **done** | `--neuron adaptive`, `--recurrent`, `--temporal-pooling` |
+| 18 | Fixed-point / integer datapath inference | **done** | `_core/deploy/fixedpoint.py`, `neuroaudio hardware` |
+| 19 | Quantisation-aware training | **done** | `_core/deploy/qat.py`, `--qat-epochs` |
+| 20 | Memory / SynOps / latency / energy-estimate report | **done** | `_core/deploy/hardware.py`, `tools/hardware_report.py` |
 
 ## Acceptance criteria (§10)
 
@@ -32,6 +37,8 @@
 | Metrics complete (classification + cost + neuromorphic) | `runs/<run>/results/*.json` |
 | Accuracy reported together with sparsity | `runs/sparsity.json` |
 | Deployment budget stated for the shipped topology | `runs/resources.json` |
+| Integer-datapath accuracy reported next to float | `runs/hardware.json`, `tests/test_fixed_point.py` |
+| Measured / simulated / estimated numbers separated | every hardware report carries the three labels |
 
 ## Strengths and engineering notes
 
@@ -69,12 +76,19 @@
   package wired through the encoder interface, so a missing integration never
   blocks training, evaluation or inference.
 
-## Possible next steps
+## Next steps
 
-1. Convolutional feature front-end (or event-frame CNN) shared by ANN and SNN.
-2. Recurrent (LIF) layers with learned time constants and BPTT truncation.
-3. Quantisation-aware training for the spiking stage, to quantify accuracy at
-   8-bit weights end to end rather than only as per-layer scales.
-4. Larger budgets: 50+ epochs, latency/rate sweeps, per-class error analysis.
-5. A hardware-backed deployment backend behind the existing `SNNModel`
-   interface, so simulated and on-silicon runs stay one-line interchangeable.
+1. **Sparse compute on the real datapath.** The execution engine is still dense
+   matmul; event-driven execution (only fired synapses) is what a neuromorphic
+   core actually does, and it changes the latency picture.
+2. **Multi-seed ablations.** Every ablation row is a single seed; the wins
+   (multi-channel coding, late-step pooling) need seed error bars before they are
+   treated as settled.
+3. **Event-frame convolutional front-end**, tested against the dense LIF stack on
+   the same split and the same spike budget.
+4. **Learned temporal constants** with truncated BPTT, and per-layer target-rate
+   control from `SparsityController` applied during training (not just reported).
+5. **Vendor toolchain deployment.** The device contract, integer datapath and
+   export artefacts are already in the shape a neuromorphic toolchain consumes;
+   running it on evaluation hardware is the follow-up step, not a redesign.
+6. Larger budgets: 50+ epochs, per-class error analysis, confusion pairs.
