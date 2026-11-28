@@ -40,11 +40,11 @@ audio → preprocess → log-Mel/MFCC → spike encoding → SNN | ANN → metri
 - **Product-shaped API.** `train / evaluate / predict / stream` plus a CLI,
   `manifest.json` checkpoints that record every configuration choice, NeuroBench
   export, and a feature cache that makes reruns cheap.
-- **High accuracy without a GPU.** A pretrained audio trunk (AudioSet Cnn14,
-  loaded with nothing but `torch`) supplies the representation; a spiking LIF
-  head learns the decision in minutes. `tools/train_transfer.py` reproduces the
-  whole path — log-Mel cache, frozen embeddings, linear probe, spiking head —
-  and reports every stage, so accuracy and event-driven honesty come together.
+- **Event-timing front-end.** Onsets are detected per band and coded as spike
+  *times* with delay classes (`_core/encoding/events.py`, encoder `event`), the
+  convention neuromorphic audio pipelines use instead of frame-by-frame spike
+  trains: binary input, small time steps, delay-coded arrival — the shape a
+  digital-neuron accelerator consumes directly.
 - **Hardware-ready by design.** The spiking stage runs behind a small device
   contract (`run_spikes(codes) → class scores`), so the same network runs on the
   host today and on a neuromorphic device tomorrow with one argument
@@ -63,7 +63,6 @@ python tools/download_esc50.py --root ../data/esc50   # fetches ESC-50 + metadat
 python tools/cache_features.py --data ../data/esc50   # optional: pre-extract features once
 
 neuroaudio train --arch snn --encoder population --epochs 40 --data ../data/esc50
-python tools/train_transfer.py --data ../data/esc50 --out runs   # pretrained + spiking head
 neuroaudio predict runs/<run_dir> sample.wav
 neuroaudio evaluate runs/<run_dir> --data ../data/esc50 --all-splits
 neuroaudio stream runs/<run_dir> clip.wav --window 2.0 --overlap 0.5
@@ -88,25 +87,11 @@ print(res.aggregate_label(clf.classes), res.mean_fidelity, res.latency_summary()
 
 ## Results
 
-**Product path — pretrained trunk + spiking head (ESC-50, fold 5 held out):**
-
-| model | held-out accuracy | macro F1 | parameters |
-|---|---|---|---|
-| AudioSet Cnn14 frozen → linear head | **0.8150** | — | 102 K |
-| AudioSet Cnn14 frozen → **LIF spiking head** | **0.8075** | — | 1.08 M |
-| ImageNet ResNet-18 on spectrogram images | 0.7525 | — | 11.2 M |
-| SNN `population`, from scratch (5-fold CV) | 0.3460 ± 0.0166 | 0.3164 | 72 K |
-| ANN MLP, from scratch (5-fold CV) | 0.2560 ± 0.0291 | 0.2246 | 3.58 M |
-
-The event-driven head lands **within 0.75 accuracy points of a linear probe on
-the same frozen features** — once the representation is pretrained, spiking
-decoding costs almost nothing. Against the from-scratch spiking baseline the
-same pipeline gains **+46 accuracy points**. Evidence:
-[`runs/transfer.json`](runs/transfer.json).
-
 Scratch benchmark — 5-fold cross-validation on the official folds (CPU budget,
-40 epochs each), all six codings side by side in
-[`runs/comparison.md`](runs/comparison.md).
+40 epochs each), all codings side by side in
+[`runs/comparison.md`](runs/comparison.md); the event-timing front-end is
+measured against the frame coders in
+[`runs/event_coding.json`](runs/event_coding.json).
 
 | model | held-out accuracy | macro F1 | parameters |
 |---|---|---|---|
@@ -130,7 +115,9 @@ averaging lifting the clip decision above the plain majority vote.
 | Preprocessing | `_core/audio/preprocessing.py` | any input (mono/stereo/multichannel, any rate) → mono 22 050 Hz, peak norm, 5.0 s |
 | Features | `_core/audio/features.py` | log-Mel 64×216 (default) or MFCC 40×216 |
 | Front-ends | `_core/encoding/transforms.py` | `onset`, `contrast`, `smooth`, `onset_contrast` |
-| Encoding | `_core/encoding/encoders.py` | `rate`, `latency`, `population`, `delta`, `threshold` + Sensor2Spike |
+| Event coding | `_core/encoding/events.py` | onset detection, delay classes, binary spike trains |
+| Augmentation | `_core/audio/augment.py` | time roll, gain, band shift, masking, mixup |
+| Encoding | `_core/encoding/encoders.py` | `rate`, `latency`, `population`, `delta`, `threshold`, `event` + Sensor2Spike |
 | ANN | `_core/models/ann.py` | MLP 13824→256→128→50, optional CNN |
 | SNN | `_core/models/snn.py` | Linear→LIF→Linear→LIF→readout LIF, surrogate-gradient BPTT, backend fallback |
 | Training | `_core/models/training.py` | AdamW + cosine, early stopping, activity calibration |
@@ -138,8 +125,6 @@ averaging lifting the clip decision above the plain majority vote.
 | Streaming | `_core/inference/streaming.py` | tail-aligned windows, fidelity, posterior aggregation, smoothing |
 | Evaluation | `_core/evaluation/` | accuracy/F1/confusion, params, latency, SynOps, neuron updates |
 | Export | `_core/export/neurobench.py` | NeuroBench-style JSON |
-| Pretrained encoders | `_core/models/pretrained.py`, `cnn14.py` | ImageNet ResNet-18 and AudioSet Cnn14 in plain PyTorch, weights loaded directly |
-| Hybrid head | `_core/models/hybrid.py` | spatial→temporal recoding, LIF head over frozen features |
 | Spectrogram images | `_core/audio/spectrogram.py` | level/difference channels, audio-shaped augmentation |
 | Deployment | `_core/deploy/` | device contract + plugin registry, parity check, 8-bit quantisation, artefact export |
 
@@ -240,7 +225,6 @@ pytest -q
 python tools/run_experiments.py      --data ../data/esc50 --out runs         # protocol sweep
 python tools/run_fold_experiments.py --data ../data/esc50 --out runs/folds   # 5-fold CV
 python tools/run_streaming_eval.py   --checkpoint runs/folds/snn_fold5 --data ../data/esc50
-python tools/train_transfer.py       --data ../data/esc50 --out runs
 python tools/verify_sensor2spike.py                                          # adapter check
 ```
 
@@ -255,7 +239,7 @@ neuroaudio/
     data/       ESC-50, splits, cache
     audio/      preprocessing, log-Mel/MFCC
     encoding/   spike encoders, feature front-ends (+ Sensor2Spike adapter)
-    models/     LIF, ANN, SNN, training, pretrained encoders, hybrid head
+    models/     LIF, ANN, SNN, training
     inference/  checkpoints, streaming
     deploy/     device contract, parity check, quantisation, artefact export
     evaluation/ metrics, profiling, reports

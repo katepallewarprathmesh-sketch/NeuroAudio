@@ -35,6 +35,7 @@ __all__ = [
     "PopulationEncoder",
     "DeltaEncoder",
     "ThresholdEncoder",
+    "EventEncoder",
     "Sensor2SpikeEncoder",
     "build_encoder",
     "register_encoder",
@@ -345,6 +346,76 @@ class DeltaEncoder(SpikeEncoder):
 
     def config(self) -> dict[str, Any]:
         return {**super().config(), "threshold": self.threshold}
+
+
+
+# ======================================================================================
+# Onset-event coding with delay classes (event-timing front-end)
+# ======================================================================================
+@register_encoder
+class EventEncoder(SpikeEncoder):
+    """Onset events -> delay-class spike trains.
+
+    Audio information lives in *transients*, and a transient has a time. This
+    coder detects rising spectral flux per band and emits, for each event, a
+    spike on the input neuron that models the event's delay class. Features must
+    be ``(channels, frames)`` log-Mel frames; the event list is produced by
+    :mod:`neuroaudio._core.encoding.events`.
+
+    The output is binary by construction, which is what makes the first layer
+    representable as delayed binary connections on integer-weight hardware.
+    """
+
+    name = "event"
+    description = "Onset-event timing with delay classes (binary spike trains)"
+
+    def __init__(self, steps: int = 100, seed: int | None = 0,
+                 delay_classes: int = 2, threshold_scale: float = 1.5,
+                 median_window: int = 9, max_events_per_band: int = 3,
+                 refractory_frames: int = 2) -> None:
+        super().__init__(steps=steps, seed=seed)
+        self.delay_classes = int(delay_classes)
+        self.threshold_scale = float(threshold_scale)
+        self.median_window = int(median_window)
+        self.max_events_per_band = int(max_events_per_band)
+        self.refractory_frames = int(refractory_frames)
+
+    @property
+    def num_neurons(self) -> int:
+        bands = int(self.feature_min_.shape[0]) if self.feature_min_ is not None else 0
+        return bands * self.delay_classes
+
+    def _config(self) -> "EventConfig":
+        from .events import EventConfig
+
+        bands = int(self.feature_min_.shape[0]) if self.feature_min_ is not None else 64
+        return EventConfig(
+            n_bands=bands,
+            steps=self.steps,
+            delay_classes=self.delay_classes,
+            threshold_scale=self.threshold_scale,
+            median_window=self.median_window,
+            max_events_per_band=self.max_events_per_band,
+            refractory_frames=self.refractory_frames,
+        )
+
+    def _encode_one(self, x: np.ndarray, rng: np.random.Generator) -> np.ndarray:
+        from .events import detect_events, encode_events
+
+        cfg = self._config()
+        frames = np.asarray(x, dtype=np.float32).T  # (channels, frames) -> (frames, bands)
+        events = detect_events(frames, cfg)[0]
+        return encode_events(events, frames.shape[0], cfg)
+
+    def config(self) -> dict[str, Any]:
+        return {
+            **super().config(),
+            "delay_classes": self.delay_classes,
+            "threshold_scale": self.threshold_scale,
+            "median_window": self.median_window,
+            "max_events_per_band": self.max_events_per_band,
+            "refractory_frames": self.refractory_frames,
+        }
 
 
 # ======================================================================================

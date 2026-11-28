@@ -15,9 +15,7 @@ reproduced by re-running `tools/`.
 | `folds/<arch>_fold<k>/` | per-fold run artefacts |
 | `sensor2spike.json` | adapter round-trip evidence for all ten codings |
 | `deployment.json` | device boundary, host-parity result and quantisation settings |
-| `transfer.json` | pretrained-trunk results: linear probe, spiking head, fine-tuned baseline |
-| `cnn14_probe/`, `cnn14_spiking/` | manifests + head checkpoints (weights excluded) |
-| `resnet_pretrained/` | ImageNet ResNet-18 spectrogram run |
+| `event_coding.json` | matched comparison of raw-frame coders vs onset-event coding |
 
 Reproduce:
 

@@ -56,7 +56,8 @@ def test_fit_is_required(feats):
 def test_encoder_registry_lists_all():
     names = {e["name"] for e in list_encoders()}
     assert set(NATIVE) <= names
-    assert set(ENCODERS) == set(NATIVE)
+    assert set(NATIVE) <= set(ENCODERS)
+    assert set(ENCODERS) - set(NATIVE) <= {"event"}  # event-timing front-end
 
 
 def test_spike_statistics(feats):
