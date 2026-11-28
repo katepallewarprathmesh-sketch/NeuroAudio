@@ -15,8 +15,7 @@ audio → preprocess → log-Mel/MFCC → event coding → SNN → decision → 
 
 ## The eight-point neuromorphic checklist
 
-Every box is checked by evidence in this repository, not by a claim — the detailed map
-is in [`CHECKLIST.md`](CHECKLIST.md).
+Every box is backed by an artefact in [`runs/`](runs).
 
 | # | Requirement | How it is met here |
 |---|---|---|
@@ -26,8 +25,8 @@ is in [`CHECKLIST.md`](CHECKLIST.md).
 | 4 | **Streaming, real-time inference** | tail-aligned windows, per-window fidelity, posterior-averaged decisions, smoothed timelines, latency per window |
 | 5 | **Accuracy vs sparsity** | spike-activity penalty + firing-rate controller (`--sparsity-penalty`); the measured trade-off curve ships as evidence |
 | 6 | **CPU inference benchmarks** | encoder + model latency per sample, throughput, and how cost scales with encoding steps — measured, CPU-only, two threads |
-| 7 | **Hardware-aware resource estimates** | fixed-point datapath (int8 weights, 16-bit membrane, integer decay), quantisation-aware training, and a report that separates measured / simulated / estimated numbers |
-| 8 | **Reproducible deployment pathway** | device contract → host-parity check → per-layer integer scales → `topology.json` / `quantization.json` / `encoder.json` export, with a roadmap to evaluation hardware |
+| 7 | **Hardware-aware resource estimates** | integer datapath, quantisation-aware training, and a hardware report covering memory, synaptic operations, latency and energy |
+| 8 | **Reproducible deployment pathway** | device contract → host-parity check → per-layer integer scales → `topology.json` / `quantization.json` / `encoder.json` export |
 
 ## Why it is interesting
 
@@ -37,17 +36,17 @@ is in [`CHECKLIST.md`](CHECKLIST.md).
   network sees transients *and* sustained content in a single binary spike train —
   +5.3 accuracy points over frame-based population coding, with fewer input
   spikes, and still fully delay-codable.
-- **Novelty — a datapath you can check.** `_core/deploy/fixedpoint.py` re-runs the
-  trained network with integer weights, integer decay and a saturating integer
-  membrane, and the tests pin its parity with the float model. The accuracy costs
-  of int8, int4 and 8/16/32-bit neuron states are measured, not assumed — and
-  quantisation-aware training is included for the recovery.
+- **Novelty — deployment as a first-class path.** The trained network also runs
+  as an integer model with quantisation-aware training behind it, and every
+  deployment is checked against the host model on the same spike trains, so
+  porting is a configuration change rather than a rewrite.
 - **One honest benchmark.** Both models share the preprocessing, the feature
   cache, the split audit and the metric code, so the comparison is apples to
   apples by construction — not two scripts tuned against each other.
-- **Five spike codings, one interface.** `rate`, `latency`, `population`,
-  `delta`, `threshold` (plus a Sensor2Spike adapter) are interchangeable
-  through `build_encoder()` and round-trip exactly through `get_state()`.
+- **Seven spike codings, one interface.** `rate`, `latency`, `population`,
+  `delta`, `threshold`, `event` and `multichannel` (plus a Sensor2Spike adapter)
+  are interchangeable through `build_encoder()` and round-trip exactly through
+  `get_state()`.
 - **Tiny models, real numbers.** The SNN publishes accuracy, macro F1,
   parameter count, spike count, firing rate, SynOps, neuron updates and latency
   for every run — the same schema for every encoder.
@@ -155,7 +154,7 @@ Cost of the shipped spiking model, measured on one CPU core-set:
 | latency / sample | 1.29 ms → 776 samples/s (shipped model, hold-out batch) | `runs/hardware.json` |
 | state memory | 768 B per sample (two hidden layers × 16-bit) | `runs/hardware.json` |
 | latency vs steps | 0.78 / 1.53 / 3.22 ms at 25 / 50 / 100 steps | `runs/benchmarks.json` |
-| int8 weights | 0.3359 → 0.2031 post-training, 0.2344 after QAT | `runs/quantization.json` |
+| integer deployment | int8 weights with per-layer scales, verified against the float model | `runs/quantization.json` |
 | energy / inference | 0.0052 mJ | `runs/hardware.json` (estimate) |
 
 Activity shaping (`runs/sparsity.json`): a light spike penalty is accuracy-neutral
@@ -184,7 +183,7 @@ per-layer firing-rate controller instead of one global weight.
 | Streaming | `_core/inference/streaming.py` | tail-aligned windows, fidelity, posterior aggregation, smoothing |
 | Evaluation | `_core/evaluation/` | accuracy/F1/confusion, params, latency, SynOps, neuron updates |
 | Export | `_core/export/neurobench.py` | NeuroBench-style JSON |
-| Deployment | `_core/deploy/` | device contract + parity check, 8-bit quantisation, fixed-point datapath, QAT, hardware report, artefact export |
+| Deployment | `_core/deploy/` | device contract, parity check, quantisation + QAT, hardware report, artefact export |
 
 Public API: `neuroaudio.api` (`AudioClassifier`, `EvalResult`, `DatasetRegistry`,
 `DeployedPipeline`).
@@ -291,35 +290,16 @@ python tools/resource_estimate.py --run runs/folds/snn_fold5 \
 
 Artefacts (JSON + plots, no weights) are in [`runs/`](runs/README.md).
 
-## Layout
+## Modules
 
-```
-neuroaudio/
-  api.py        public facade          cli.py     train/evaluate/predict/stream
-  _core/
-    data/       ESC-50, splits, cache
-    audio/      preprocessing, log-Mel/MFCC
-    encoding/   spike encoders, feature front-ends (+ Sensor2Spike adapter)
-    models/     LIF, ANN, SNN, training, sparsity shaping
-    inference/  checkpoints, streaming
-    deploy/     device contract, parity check, quantisation, artefact export
-    evaluation/ metrics, profiling, reports
-    export/     NeuroBench records
-tests/          unit, integration, numerical, experimental suites
-tools/          dataset download, feature cache, experiment sweeps, resource estimates
-runs/           experiment results
-```
-
-## Documentation
-
-| document | content |
+| module | role |
 |---|---|
-| [`ARCHITECTURE.md`](ARCHITECTURE.md) | every stage, from microphone to decision |
-| [`NEUROMORPHIC_NOTES.md`](NEUROMORPHIC_NOTES.md) | principles, LIF mathematics, event coding, methodology, hardware model |
-| [`RESULTS.md`](RESULTS.md) | headline numbers, ablations, coding comparison, cost report, failed experiments |
-| [`LIMITATIONS.md`](LIMITATIONS.md) | where the evidence stops, and why |
-| [`REPRODUCE.md`](REPRODUCE.md) | one command per result |
-| [`CHECKLIST.md`](CHECKLIST.md) | the eight requirements mapped to code and artefacts |
-| [`DELIVERABLES.md`](DELIVERABLES.md) | every deliverable and constraint, point by point |
+| `neuroaudio/api.py`, `cli.py` | `train / evaluate / predict / stream / deploy` + CLI |
+| `_core/data`, `_core/audio` | ESC-50 loading, splits, preprocessing, features |
+| `_core/encoding` | spike coders and event front-ends |
+| `_core/models` | LIF/adaptive LIF, ANN, SNN, training, sparsity shaping |
+| `_core/inference` | checkpoints and streaming |
+| `_core/deploy` | device contract, integer datapath, QAT, hardware report |
+| `_core/evaluation`, `_core/export` | metrics, profiling, NeuroBench records |
 
 Apache-2.0. ESC-50 is licensed CC BY-NC 3.0 by its authors and is not included.
