@@ -69,33 +69,30 @@
       "encoder": "latency",
       "aug": false,
       "steps": 100,
-      "val": 0.3875,
-      "test": 0.3025,
-      "epoch": 30,
       "seconds": 219,
-      "spikes_per_sample": 1.0
+      "spikes_per_sample": 1.0,
+      "test_acc": 0.3025,
+      "val_acc": 0.3875
     },
     {
       "tag": "latency + aug",
       "encoder": "latency",
       "aug": true,
       "steps": 100,
-      "val": 0.2325,
-      "test": 0.18,
-      "epoch": 26,
       "seconds": 224,
-      "spikes_per_sample": 1.0
+      "spikes_per_sample": 1.0,
+      "test_acc": 0.18,
+      "val_acc": 0.2325
     },
     {
       "tag": "population + aug",
       "encoder": "population",
       "aug": true,
       "steps": 100,
-      "val": 0.325,
-      "test": 0.215,
-      "epoch": 25,
       "seconds": 166,
-      "spikes_per_sample": 31.978019205729165
+      "spikes_per_sample": 31.978019205729165,
+      "test_acc": 0.215,
+      "val_acc": 0.325
     }
   ],
   "conclusion": [
