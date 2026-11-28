@@ -11,6 +11,8 @@ audio → preprocess → log-Mel/MFCC → event coding → SNN → decision → 
                                                         confidence latency, energy
 ```
 
+![NeuroAudio architecture](assets/architecture.svg)
+
 ## The eight-point neuromorphic checklist
 
 Every box is checked by evidence in this repository, not by a claim — the detailed map
@@ -318,5 +320,6 @@ runs/           experiment results
 | [`LIMITATIONS.md`](LIMITATIONS.md) | where the evidence stops, and why |
 | [`REPRODUCE.md`](REPRODUCE.md) | one command per result |
 | [`CHECKLIST.md`](CHECKLIST.md) | the eight requirements mapped to code and artefacts |
+| [`DELIVERABLES.md`](DELIVERABLES.md) | every deliverable and constraint, point by point |
 
 Apache-2.0. ESC-50 is licensed CC BY-NC 3.0 by its authors and is not included.

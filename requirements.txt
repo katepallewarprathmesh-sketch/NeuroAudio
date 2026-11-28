@@ -1,0 +1,10 @@
+# Runtime dependencies (CPU only). `pip install -e ".[snn,viz]"` is the
+# supported path; this file exists for readers who prefer a flat list.
+numpy>=2.0
+torch>=2.2          # CPU wheel is enough: pip install torch --index-url .../cpu
+snntorch>=0.9
+librosa>=0.10
+soundfile>=0.12
+scipy>=1.11
+scikit-learn>=1.4
+matplotlib>=3.8

@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 640" width="1120" height="640" role="img" aria-label="NeuroAudio pipeline: audio to events to spiking network to decision, with a hardware path">
+  <defs>
+    <style>
+      .bg { fill: #0f1723; }
+      .box { fill: #17222f; stroke: #2c3d52; stroke-width: 1.4; rx: 10; }
+      .boxAccent { fill: #14263a; stroke: #3f7fb8; stroke-width: 1.6; rx: 10; }
+      .boxHw { fill: #1d1a2b; stroke: #7c6bb0; stroke-width: 1.6; rx: 10; }
+      .title { fill: #e8eef7; font-family: ui-sans-serif, system-ui, Helvetica, Arial, sans-serif; font-size: 15px; font-weight: 600; }
+      .sub { fill: #93a4b8; font-family: ui-sans-serif, system-ui, Helvetica, Arial, sans-serif; font-size: 11.5px; }
+      .mono { fill: #b9c7d8; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; }
+      .tag { fill: #6f8199; font-family: ui-sans-serif, system-ui, Helvetica, Arial, sans-serif; font-size: 10px; letter-spacing: .09em; }
+      .arrow { stroke: #4d6b8c; stroke-width: 1.8; fill: none; marker-end: url(#head); }
+      .arrowHw { stroke: #7c6bb0; stroke-width: 1.8; fill: none; marker-end: url(#headHw); stroke-dasharray: 6 4; }
+      .hdr { fill: #dfe8f3; font-family: ui-sans-serif, system-ui, Helvetica, Arial, sans-serif; font-size: 22px; font-weight: 700; }
+      .hdrSub { fill: #8fa3ba; font-family: ui-sans-serif, system-ui, Helvetica, Arial, sans-serif; font-size: 12.5px; }
+    </style>
+    <marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#4d6b8c"/>
+    </marker>
+    <marker id="headHw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#7c6bb0"/>
+    </marker>
+  </defs>
+
+  <rect class="bg" x="0" y="0" width="1120" height="640"/>
+
+  <text class="hdr" x="40" y="52">NeuroAudio</text>
+  <text class="hdrSub" x="40" y="74">event-driven audio intelligence · audio → spikes → LIF network → decision · every stage costed</text>
+
+  <!-- row 1: host pipeline -->
+  <text class="tag" x="40" y="118">SIGNAL</text>
+  <rect class="box" x="40" y="128" width="196" height="96"/>
+  <text class="title" x="58" y="154">Audio in</text>
+  <text class="sub" x="58" y="176">wav / mic, any rate</text>
+  <text class="mono" x="58" y="198">→ mono 22 050 Hz</text>
+  <text class="mono" x="58" y="214">→ peak norm, 5.0 s</text>
+
+  <rect class="box" x="268" y="128" width="196" height="96"/>
+  <text class="title" x="286" y="154">Spectral features</text>
+  <text class="sub" x="286" y="176">log-Mel 64×216</text>
+  <text class="sub" x="286" y="194">MFCC 40×216</text>
+  <text class="mono" x="286" y="214">configurable hop</text>
+
+  <rect class="boxAccent" x="496" y="128" width="256" height="96"/>
+  <text class="title" x="514" y="154">Event coding</text>
+  <text class="sub" x="514" y="176">7 coders, one interface</text>
+  <text class="mono" x="514" y="196">rate · latency · population</text>
+  <text class="mono" x="514" y="212">delta · threshold · onset events</text>
+
+  <rect class="boxAccent" x="784" y="128" width="296" height="96"/>
+  <text class="title" x="802" y="154">Multi-channel events</text>
+  <text class="sub" x="802" y="176">three asynchronous channels</text>
+  <text class="mono" x="802" y="196">onsets (when) + sigma-delta (change)</text>
+  <text class="mono" x="802" y="212">+ band power (level) → binary spikes</text>
+
+  <path class="arrow" d="M 236 176 L 262 176"/>
+  <path class="arrow" d="M 464 176 L 490 176"/>
+  <path class="arrow" d="M 752 176 L 778 176"/>
+
+  <!-- row 2: network -->
+  <text class="tag" x="40" y="286">COMPUTE</text>
+  <rect class="box" x="40" y="296" width="300" height="132"/>
+  <text class="title" x="58" y="322">Digital LIF stack</text>
+  <text class="mono" x="58" y="344">mem ← β·mem + x</text>
+  <text class="mono" x="58" y="360">spike ← mem &gt; θ</text>
+  <text class="mono" x="58" y="376">mem ← mem − spike·θ</text>
+  <text class="sub" x="58" y="400">256 → 128 → 50 · 72 K params</text>
+  <text class="sub" x="58" y="416">linear leakage, reset by subtraction</text>
+
+  <rect class="box" x="368" y="296" width="300" height="132"/>
+  <text class="title" x="386" y="322">Temporal mechanisms</text>
+  <text class="sub" x="386" y="344">surrogate-gradient BPTT</text>
+  <text class="mono" x="386" y="364">adaptive LIF · recurrence</text>
+  <text class="mono" x="386" y="380">structured synapse sparsity</text>
+  <text class="mono" x="386" y="396">late-step temporal pooling</text>
+  <text class="sub" x="386" y="416">each measured in runs/ablations.json</text>
+
+  <rect class="box" x="696" y="296" width="384" height="132"/>
+  <text class="title" x="714" y="322">Decision</text>
+  <text class="sub" x="714" y="344">membrane accumulator + readout spike rate</text>
+  <text class="mono" x="714" y="364">label · probabilities · top-2 margin</text>
+  <text class="mono" x="714" y="380">calibrated confidence · wake-up decision</text>
+  <text class="sub" x="714" y="402">streaming: windows, fidelity, posterior vote,</text>
+  <text class="sub" x="714" y="418">label timeline, latency per window</text>
+
+  <path class="arrow" d="M 340 362 L 362 362"/>
+  <path class="arrow" d="M 668 362 L 690 362"/>
+  <path class="arrow" d="M 884 224 L 884 290"/>
+
+  <!-- row 3: hardware -->
+  <text class="tag" x="40" y="474">HARDWARE PATH</text>
+  <rect class="boxHw" x="40" y="484" width="248" height="120"/>
+  <text class="title" x="58" y="510">Fixed-point inference</text>
+  <text class="mono" x="58" y="532">int8 weights, per-channel scale</text>
+  <text class="mono" x="58" y="548">int16 saturating membrane</text>
+  <text class="mono" x="58" y="564">integer decay · integer reset</text>
+  <text class="sub" x="58" y="590">parity pinned by tests</text>
+
+  <rect class="boxHw" x="316" y="484" width="248" height="120"/>
+  <text class="title" x="334" y="510">Quantisation-aware training</text>
+  <text class="mono" x="334" y="532">weights fine-tuned on the grid</text>
+  <text class="mono" x="334" y="548">straight-through estimator</text>
+  <text class="sub" x="334" y="572">PTQ int8 0.203 → QAT 0.234</text>
+  <text class="sub" x="334" y="590">float 0.336 (measured, runs/quantization.json)</text>
+
+  <rect class="boxHw" x="592" y="484" width="248" height="120"/>
+  <text class="title" x="610" y="510">Resource report</text>
+  <text class="mono" x="610" y="532">70.7 KB int8 weights</text>
+  <text class="mono" x="610" y="548">38.4 K neuron updates</text>
+  <text class="mono" x="610" y="564">5.77 M event-driven SynOps</text>
+  <text class="sub" x="610" y="590">measured · simulated · estimated, labelled</text>
+
+  <rect class="boxHw" x="868" y="484" width="212" height="120"/>
+  <text class="title" x="886" y="510">Deployment export</text>
+  <text class="mono" x="886" y="532">device contract</text>
+  <text class="mono" x="886" y="548">host parity check</text>
+  <text class="mono" x="886" y="564">topology / scales /</text>
+  <text class="mono" x="886" y="580">encoder artefacts</text>
+
+  <path class="arrowHw" d="M 190 428 L 190 478"/>
+  <path class="arrowHw" d="M 440 478 L 440 428"/>
+  <path class="arrowHw" d="M 564 544 L 586 544"/>
+  <path class="arrowHw" d="M 840 544 L 862 544"/>
+  <path class="arrowHw" d="M 288 544 L 310 544"/>
+</svg>
