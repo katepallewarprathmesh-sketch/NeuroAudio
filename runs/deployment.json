@@ -38,5 +38,14 @@
     "bits": 8,
     "scheme": "per_layer",
     "activations": "float32"
+  },
+  "resource_budget": {
+    "source": "runs/resources.json",
+    "weight_kb_int8": 70.67,
+    "neuron_updates_per_inference": 38400,
+    "event_driven_synaptic_operations": 1546999,
+    "dense_synaptic_operations": 7193600,
+    "activity_savings_vs_dense": 0.785,
+    "note": "budget for the shipped topology; no energy or silicon claims"
   }
 }

@@ -16,6 +16,9 @@ reproduced by re-running `tools/`.
 | `sensor2spike.json` | adapter round-trip evidence for all ten codings |
 | `deployment.json` | device boundary, host-parity result and quantisation settings |
 | `event_coding.json` | matched comparison of raw-frame coders vs onset-event coding |
+| `sparsity.json`, `sparsity.png` | accuracy vs spike-activity trade-off across penalty strengths |
+| `benchmarks.json`, `benchmarks*.png` | CPU latency per sample (encoder + model) and timestep scaling |
+| `resources.json` | hardware-aware resource budget: storage, neuron updates, SynOps, event savings |
 
 Reproduce:
 
@@ -24,5 +27,7 @@ python tools/run_experiments.py      --data ../data/esc50 --out runs
 python tools/run_fold_experiments.py --data ../data/esc50 --out runs/folds --epochs 40
 python tools/run_streaming_eval.py   --checkpoint runs/folds/snn_fold5 --data ../data/esc50
 python tools/verify_sensor2spike.py
+python tools/resource_estimate.py --run runs/folds/snn_fold5 --neurons-per-sample 8258 \
+    --out runs/resources.json
 neuroaudio deploy runs/folds/snn_fold5 --device host --data ../data/esc50
 ```

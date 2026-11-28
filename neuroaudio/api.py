@@ -50,6 +50,7 @@ from ._core.inference import streaming as _streaming
 from ._core.inference.classifier import Pipeline, Prediction, save_checkpoint
 from ._core.models.ann import ANNConfig, ANNModel, count_parameters
 from ._core.models.snn import SNNConfig, SNNModel
+from ._core.models.sparsity import SparsityConfig
 from ._core.models.training import TrainConfig, fit_ann, fit_snn
 
 __all__ = [
@@ -415,6 +416,8 @@ class AudioClassifier:
         patience: int = 8,
         label_smoothing: float = 0.0,
         calibrate_activity: bool = True,
+        sparsity_penalty: float = 0.0,
+        sparsity_target_rate: float = 0.05,
         checkpoint: bool = True,
         verbose: bool = True,
         **train_kwargs: Any,
@@ -465,6 +468,8 @@ class AudioClassifier:
             seed=self.seed,
             device=self.device,
             label_smoothing=label_smoothing,
+            sparsity=SparsityConfig(penalty=sparsity_penalty,
+                                    target_rate=sparsity_target_rate),
             **train_kwargs,
         )
         on_epoch = None

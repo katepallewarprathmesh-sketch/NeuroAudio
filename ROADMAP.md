@@ -14,6 +14,9 @@
 | 10 | ANN vs SNN evaluation + NeuroBench export | **done** | `_core/evaluation/`, `_core/export/neurobench.py`, `tools/run_experiments.py` |
 | 11 | Device deployment path (contract, parity, quantisation, export) | **done** | `_core/deploy/`, `neuroaudio deploy`, `neuroaudio export-deployment` |
 | 12 | Event-timing front-end (onset detection + delay classes) | **done** | `_core/encoding/events.py`, encoder `event` |
+| 13 | Activity shaping (spike-activity penalty, firing-rate controller) | **done** | `_core/models/sparsity.py`, `--sparsity-penalty` |
+| 14 | Hardware-aware resource estimates (storage, updates, SynOps) | **done** | `tools/resource_estimate.py` |
+| 15 | CPU inference benchmarks (latency, timestep scaling) | **done** | `runs/benchmarks.json` |
 
 ## Acceptance criteria (§10)
 
@@ -27,6 +30,8 @@
 | Checkpoint reload → identical predictions | `tests/test_integration.py::test_pipeline_predict_matches_checkpoint_reload` |
 | Streaming metrics recorded | `runs/streaming.json` |
 | Metrics complete (classification + cost + neuromorphic) | `runs/<run>/results/*.json` |
+| Accuracy reported together with sparsity | `runs/sparsity.json` |
+| Deployment budget stated for the shipped topology | `runs/resources.json` |
 
 ## Strengths and engineering notes
 
@@ -51,6 +56,12 @@
   small device contract and is verified against the host model on identical
   spike trains, with per-layer integer scales and a toolchain-ready export, so
   moving to silicon does not change the pipeline above it.
+* **Sparsity is trained, not just measured.** `_core/models/sparsity.py` adds a
+  spike-activity penalty to the loss and a controller that steers the firing rate
+  to a target, and `--sparsity-penalty` exposes it end to end.
+* **Resource budget before porting.** `tools/resource_estimate.py` derives weight
+  storage, neuron updates and SynOps (dense and event-driven) from the checkpoint
+  manifest and measured activity, so a device team can size the model up front.
 * **Activity counters are labelled as such.** SynOps and neuron updates are
   analytical counts from the simulated activity, and the NeuroBench export
   carries `energy: null`; no energy claim is made anywhere.
@@ -62,9 +73,8 @@
 
 1. Convolutional feature front-end (or event-frame CNN) shared by ANN and SNN.
 2. Recurrent (LIF) layers with learned time constants and BPTT truncation.
-3. Fixed-point/quantised SNN inference (`RoundAndClamp`-style) to quantify
-   accuracy loss at 8-bit weights, the step most neuromorphic deployments take
-   before silicon.
+3. Quantisation-aware training for the spiking stage, to quantify accuracy at
+   8-bit weights end to end rather than only as per-layer scales.
 4. Larger budgets: 50+ epochs, latency/rate sweeps, per-class error analysis.
 5. A hardware-backed deployment backend behind the existing `SNNModel`
    interface, so simulated and on-silicon runs stay one-line interchangeable.

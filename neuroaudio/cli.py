@@ -39,7 +39,7 @@ def _print(payload: Any, as_json: bool) -> None:
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="neuroaudio", description="Event-driven audio classification (ANN vs SNN).")
-    p.add_argument("--version", action="version", version="neuroaudio 0.4.1")
+    p.add_argument("--version", action="version", version="neuroaudio 0.5.0")
     sub = p.add_subparsers(dest="command", required=True)
 
     # ---------------------------------------------------------------- train
@@ -62,6 +62,10 @@ def build_parser() -> argparse.ArgumentParser:
     t.add_argument("--run-dir", default=None)
     t.add_argument("--cache-dir", default="cache")
     t.add_argument("--no-calibrate", action="store_true", help="skip SNN activity calibration")
+    t.add_argument("--sparsity-penalty", type=float, default=0.0,
+                   help="L1 spike-activity penalty (0 disables shaping)")
+    t.add_argument("--sparsity-target-rate", type=float, default=0.05,
+                   help="target hidden firing rate used by the sparsity report")
     t.add_argument("--quiet", action="store_true")
     t.add_argument("--json", action="store_true")
 
@@ -144,6 +148,8 @@ def main(argv: list[str] | None = None) -> int:
             batch_size=args.batch_size,
             lr=lr,
             calibrate_activity=not args.no_calibrate,
+            sparsity_penalty=args.sparsity_penalty,
+            sparsity_target_rate=args.sparsity_target_rate,
             verbose=not args.quiet and not args.json,
         )
         result = clf.evaluate(split="test", plots=True, verbose=not args.quiet and not args.json)

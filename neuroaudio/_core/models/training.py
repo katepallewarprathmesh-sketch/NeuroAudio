@@ -20,6 +20,7 @@ import torch
 import torch.nn.functional as F
 
 from ..models.snn import SNNModel
+from ..models.sparsity import SparsityConfig, spike_penalty
 
 __all__ = ["TrainConfig", "fit_ann", "fit_snn", "history_to_jsonable"]
 
@@ -40,9 +41,12 @@ class TrainConfig:
     grad_clip: float | None = 1.0
     deterministic: bool = False
     log_every: int = 1
+    sparsity: SparsityConfig = field(default_factory=SparsityConfig)
 
     def as_dict(self) -> dict:
-        return asdict(self)
+        out = asdict(self)
+        out["sparsity"] = asdict(self.sparsity)
+        return out
 
 
 def _set_seed(seed: int, deterministic: bool = False) -> None:
@@ -112,6 +116,8 @@ def _train(
     gen = torch.Generator().manual_seed(cfg.seed)
 
     history: dict[str, list[float]] = {"train_loss": [], "train_acc": [], "val_loss": [], "val_acc": []}
+    # spike-activity shaping only applies to models that expose SNNOutput
+    shaped = bool(cfg.sparsity.penalty > 0) and hasattr(model, "return_output")
     best = {"val_acc": -1.0, "val_loss": float("inf"), "epoch": -1, "state": None}
     best_state = None
     bad_epochs = 0
@@ -122,8 +128,14 @@ def _train(
         run_loss, run_correct, run_n = 0.0, 0, 0
         for xb, yb in _iter_batches(train_x, train_y, cfg.batch_size, True, gen):
             opt.zero_grad(set_to_none=True)
-            logits = model(xb)
-            loss = F.cross_entropy(logits, yb, label_smoothing=cfg.label_smoothing)
+            if shaped:
+                out = model(xb, return_output=True)
+                logits = out.logits
+                loss = F.cross_entropy(logits, yb, label_smoothing=cfg.label_smoothing)
+                loss = loss + spike_penalty(out, cfg.sparsity)
+            else:
+                logits = model(xb)
+                loss = F.cross_entropy(logits, yb, label_smoothing=cfg.label_smoothing)
             loss.backward()
             if cfg.grad_clip is not None:
                 torch.nn.utils.clip_grad_norm_(

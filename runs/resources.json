@@ -1,0 +1,69 @@
+{
+  "architecture": "snn",
+  "encoder": "population",
+  "timesteps": 100,
+  "widths": [
+    128,
+    256,
+    128,
+    50
+  ],
+  "parameter_count": 72370,
+  "layers": [
+    {
+      "name": "hidden1",
+      "fan_in": 128,
+      "fan_out": 256,
+      "weights": 33024,
+      "dense_operations": 3276800
+    },
+    {
+      "name": "hidden2",
+      "fan_in": 256,
+      "fan_out": 128,
+      "weights": 32896,
+      "dense_operations": 3276800
+    },
+    {
+      "name": "readout",
+      "fan_in": 128,
+      "fan_out": 50,
+      "weights": 6450,
+      "dense_operations": 640000
+    }
+  ],
+  "storage": {
+    "weight_bits": 8,
+    "weight_kb_int": 70.67,
+    "weight_kb_fp32": 282.7,
+    "compression_vs_fp32": 4.0,
+    "activation_bytes_per_step": 562
+  },
+  "per_inference": {
+    "neuron_updates": 38400,
+    "dense_synaptic_operations": 7193600,
+    "dense_macs_equivalent": 14387200,
+    "event_driven_synaptic_operations": 1546999,
+    "measured_hidden_spikes": 8258,
+    "measured_spike_rate": 0.2151,
+    "activity_savings_vs_dense": 0.785,
+    "effective_macs_equivalent": 3093997
+  },
+  "notes": [
+    "dense_synaptic_operations is the worst case: every synapse of every step.",
+    "event_driven_synaptic_operations counts only synapses whose presynaptic neuron fired; supply measured activity to derive it.",
+    "storage assumes uniform per-layer integer scaling (one scale per layer).",
+    "neuron_updates counts hidden-layer membrane updates only."
+  ],
+  "run_dir": "runs/folds/snn_fold5 (geometry of the 5-fold benchmark model)",
+  "measured_activity": {
+    "source": "SNN (256,128), population coding, 100 steps, ESC-50 test fold, 400 clips",
+    "spikes_per_sample": 8258.3,
+    "per_layer_spikes_per_sample": [
+      4933.7,
+      3324.5
+    ],
+    "neuron_updates_per_sample": 38400,
+    "firing_rate": 0.2151
+  }
+}

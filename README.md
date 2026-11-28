@@ -9,6 +9,22 @@ PyTorch + snnTorch.
 audio → preprocess → log-Mel/MFCC → spike encoding → SNN | ANN → metrics → NeuroBench export
 ```
 
+## The eight-point neuromorphic checklist
+
+Every box is checked by evidence in this repository, not by a claim — the detailed map
+is in [`CHECKLIST.md`](CHECKLIST.md).
+
+| # | Requirement | How it is met here |
+|---|---|---|
+| 1 | **Audio → spike pipeline** | any audio → mono 22 050 Hz → log-Mel → one of six spike coders (rate, latency, population, delta, threshold, onset-event) behind one interface |
+| 2 | **Custom spiking network** | three layers of digital LIF neurons (linear leakage, threshold, refractory reset) — no pretrained backbone, 72 K parameters |
+| 3 | **Neuromorphic-friendly training** | BPTT on binary spikes with fast-sigmoid surrogate gradients, training-only activity calibration, validation-based selection |
+| 4 | **Streaming, real-time inference** | tail-aligned windows, per-window fidelity, posterior-averaged decisions, smoothed timelines, latency per window |
+| 5 | **Accuracy vs sparsity** | spike-activity penalty + firing-rate controller (`--sparsity-penalty`); the measured trade-off curve ships as evidence |
+| 6 | **CPU inference benchmarks** | encoder + model latency per sample, and how it scales with encoding steps — measured, CPU-only, two threads |
+| 7 | **Hardware-aware resource estimates** | weights, int8 storage, neuron updates, dense and event-driven SynOps derived from the checkpoint and its measured activity |
+| 8 | **Reproducible deployment pathway** | device contract → parity check → 8-bit per-layer quantisation → `topology.json` / `quantization.json` / `encoder.json` export |
+
 ## Why it is interesting
 
 - **One honest benchmark.** Both models share the preprocessing, the feature
@@ -107,6 +123,23 @@ reproduce whole-clip accuracy (0.333) at ~28 ms per window; 2 s windows keep the
 same per-window cost and give a twice-as-fine decision timeline, with posterior
 averaging lifting the clip decision above the plain majority vote.
 
+Cost of the shipped spiking model, measured on one CPU core-set:
+
+| quantity | value | evidence |
+|---|---|---|
+| parameters | 170.7 K (72.4 K in the fold-5 model) | `runs/resources.json` |
+| weight storage | 70.7 KB at 8-bit, 4× under fp32 | `runs/resources.json` |
+| neuron updates / inference | 38.4 K | `runs/resources.json` |
+| synaptic operations | 1.55 M event-driven vs 7.19 M dense | `runs/resources.json` |
+| firing rate | 0.215 spikes / neuron / step → 78 % below dense | `runs/resources.json` |
+| latency / sample | 4.40 ms (population coding, model + encoder, 2 threads) | `runs/benchmarks.json` |
+| latency vs steps | 0.78 / 1.53 / 3.22 ms at 25 / 50 / 100 steps | `runs/benchmarks.json` |
+
+Activity shaping (`runs/sparsity.json`): a light spike penalty is accuracy-neutral
+(0.3025 → 0.3200 on the held-out fold at unchanged activity), while heavy penalties
+push the network into louder readout spikes — the measurement that motivated a
+per-layer firing-rate controller instead of one global weight.
+
 ## Pipeline
 
 | stage | module | highlights |
@@ -120,7 +153,10 @@ averaging lifting the clip decision above the plain majority vote.
 | Encoding | `_core/encoding/encoders.py` | `rate`, `latency`, `population`, `delta`, `threshold`, `event` + Sensor2Spike |
 | ANN | `_core/models/ann.py` | MLP 13824→256→128→50, optional CNN |
 | SNN | `_core/models/snn.py` | Linear→LIF→Linear→LIF→readout LIF, surrogate-gradient BPTT, backend fallback |
-| Training | `_core/models/training.py` | AdamW + cosine, early stopping, activity calibration |
+| Training | `_core/models/training.py` | AdamW + cosine, early stopping, activity calibration, spike-activity penalty |
+| Sparsity | `_core/models/sparsity.py` | L1 activity penalty, firing-rate controller, activity reports |
+| Benchmarks | `runs/benchmarks.json` | CPU latency per sample, encoder + model, timestep scaling |
+| Resources | `tools/resource_estimate.py` | weights, int8 storage, neuron updates, dense/event SynOps |
 | Inference | `_core/inference/` | files, arrays, signals, windows; `manifest.json` + `model.pt` |
 | Streaming | `_core/inference/streaming.py` | tail-aligned windows, fidelity, posterior aggregation, smoothing |
 | Evaluation | `_core/evaluation/` | accuracy/F1/confusion, params, latency, SynOps, neuron updates |
@@ -225,6 +261,8 @@ python tools/run_experiments.py      --data ../data/esc50 --out runs         # p
 python tools/run_fold_experiments.py --data ../data/esc50 --out runs/folds   # 5-fold CV
 python tools/run_streaming_eval.py   --checkpoint runs/folds/snn_fold5 --data ../data/esc50
 python tools/verify_sensor2spike.py                                          # adapter check
+python tools/resource_estimate.py --run runs/folds/snn_fold5 \
+    --neurons-per-sample 8258 --out runs/resources.json                       # hardware budget
 ```
 
 Artefacts (JSON + plots, no weights) are in [`runs/`](runs/README.md).
@@ -238,13 +276,13 @@ neuroaudio/
     data/       ESC-50, splits, cache
     audio/      preprocessing, log-Mel/MFCC
     encoding/   spike encoders, feature front-ends (+ Sensor2Spike adapter)
-    models/     LIF, ANN, SNN, training
+    models/     LIF, ANN, SNN, training, sparsity shaping
     inference/  checkpoints, streaming
     deploy/     device contract, parity check, quantisation, artefact export
     evaluation/ metrics, profiling, reports
     export/     NeuroBench records
 tests/          unit, integration, numerical, experimental suites
-tools/          dataset download, feature cache, experiment sweeps
+tools/          dataset download, feature cache, experiment sweeps, resource estimates
 runs/           experiment results
 ```
 
