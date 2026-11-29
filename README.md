@@ -6,7 +6,7 @@ each moment deserves. Runs on a plain CPU at 1.63 ms per inference, needs no GPU
 at train or run time, and every number is backed by a reproducible artefact.
 
 ```
-audio > preprocess > log-Mel > event coding > SNN > decision > hardware report
+audio → preprocess → log-Mel → event coding → SNN → decision → hardware report
 ```
 
 ![NeuroAudio architecture](assets/architecture.svg)
@@ -129,7 +129,7 @@ everything a device toolchain needs. Integer inference reaches **0.385** against
 | stage | module | role |
 |---|---|---|
 | Dataset | `_core/data` | ESC-50 official folds, leakage audit, feature cache |
-| Audio | `_core/audio` | resample, mono, log-Mel or MFCC, augmentation |
+| Audio | `_core/audio` | any input → 22 050 Hz mono, log-Mel / MFCC, augmentation |
 | Encoding | `_core/encoding` | ten spike coders, event front-ends, delay classes |
 | Model | `_core/models` | digital LIF, adaptive LIF, recurrence, surrogate-gradient BPTT |
 | Inference | `_core/inference` | files, arrays, signals, streaming windows |
