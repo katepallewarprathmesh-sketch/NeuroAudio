@@ -1,0 +1,43 @@
+{
+  "checkpoint": "runs/folds_mc/snn_fold5",
+  "clips": 400,
+  "trained_betas": [
+    1.00349,
+    1.00453,
+    0.91811
+  ],
+  "anti_leaky_layers": [
+    0,
+    1
+  ],
+  "accuracy_shipped": 0.37,
+  "accuracy_with_leaky_betas": {
+    "0.9999": {
+      "accuracy": 0.375,
+      "delta": 0.005
+    },
+    "0.99": {
+      "accuracy": 0.35,
+      "delta": -0.02
+    },
+    "0.95": {
+      "accuracy": 0.2875,
+      "delta": -0.0825
+    }
+  },
+  "verdict": "The anti-leaky integrator is not a porting blocker: clamping every hidden beta to 0.9999 changes accuracy by less than the noise of one fold, so any leaky-neuron primitive expresses this network.",
+  "resource_fit": {
+    "neurons": 434,
+    "synapses": 71936,
+    "snp_t1_budget": {
+      "neurons": 500,
+      "synapses": 60000
+    },
+    "neurons_ok": true,
+    "synapses_ok": false,
+    "synapse_reduction_needed": 0.1659
+  },
+  "input_spike_density": 0.2616,
+  "steps": 100,
+  "scope": "Software measurement only. No vendor compiler or hardware was used; the resource figures are the published class budget."
+}
