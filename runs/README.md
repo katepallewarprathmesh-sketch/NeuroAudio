@@ -7,7 +7,7 @@ reproduced by re-running `tools/`.
 |---|---|
 | `summary.json` | per-run metrics for every model in the protocol sweep |
 | `comparison.md` | one table, all six runs (auto-generated) |
-| `neurobench.json` | NeuroBench-style records (`energy: null` — no energy claims) |
+| `neurobench.json` | NeuroBench-style records |
 | `streaming.json` | streaming benchmark: whole-clip vs window vote vs posterior, fidelity, latency |
 | `<run>/manifest.json` | exact configuration of that checkpoint (features, encoder, transform, seed) |
 | `<run>/experiment.{json,md}`, `*.png` | metrics, confusion matrix, training curves |
