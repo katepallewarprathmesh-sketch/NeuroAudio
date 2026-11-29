@@ -8,8 +8,10 @@ import torch
 
 from neuroaudio._core.deploy.fixedpoint import (
     FixedPointConfig,
+    _leak,
     compare_precisions,
     fixed_point_forward,
+    membrane_range,
     quantize_weights,
 )
 from neuroaudio._core.models.snn import SNNConfig, SNNModel
@@ -53,7 +55,9 @@ def test_per_tensor_matches_per_channel_ordering():
 def test_wide_format_is_close_to_the_float_model():
     model = _model(backend="native")
     x = _spikes()
-    cfg = FixedPointConfig(weight_bits=16, state_bits=32, decay_bits=16, headroom=64.0)
+    # headroom <= 0 measures the membrane excursion on these spikes and sizes the
+    # state range from the network instead of from a guess
+    cfg = FixedPointConfig(weight_bits=16, state_bits=32, decay_bits=16, headroom=-1)
     with torch.no_grad():
         ref = model(x).numpy()
     q = fixed_point_forward(model, x, cfg)
@@ -70,10 +74,11 @@ def test_int8_stays_close_to_float():
     x = _spikes()
     with torch.no_grad():
         ref = model(x).numpy()
-    q = fixed_point_forward(model, x, FixedPointConfig(weight_bits=8, headroom=8.0))
+    q = fixed_point_forward(model, x, FixedPointConfig(weight_bits=8, state_bits=32,
+                                                       decay_bits=16, headroom=-1))
     # integer weights cost a little, quantisation noise is bounded and small
     assert np.abs(q - ref).mean() < 0.05
-    assert (q.argmax(1) == ref.argmax(1)).mean() >= 0.5
+    assert (q.argmax(1) == ref.argmax(1)).mean() >= 0.75
 
 
 def test_lower_precision_never_gains_accuracy_fidelity():
@@ -132,3 +137,26 @@ def test_to_deployable_preserves_predictions():
     # native and snnTorch implement the same dynamics; small drift is allowed
     assert (a.argmax(1) == b.argmax(1)).mean() >= 0.75
     assert np.abs(a - b).max() < 1.0
+
+
+def test_membrane_range_reflects_the_trained_network():
+    """A driven network needs more state range than a threshold-width guess."""
+    model = _model(backend="native")
+    x = torch.ones(4, 12, 8)          # constant maximal drive integrates, it does not leak away
+    required = membrane_range(model, x)
+    assert required > 2.0
+    # sizing the format from the network must not be worse than guessing
+    cfg_auto = FixedPointConfig(weight_bits=16, state_bits=24, decay_bits=16, headroom=-1)
+    cfg_tight = FixedPointConfig(weight_bits=16, state_bits=24, decay_bits=16, headroom=1.0)
+    with torch.no_grad():
+        ref = model(x).numpy()
+    assert np.abs(fixed_point_forward(model, x, cfg_auto) - ref).mean() < \
+        np.abs(fixed_point_forward(model, x, cfg_tight) - ref).mean()
+
+
+def test_integer_leak_does_not_overflow():
+    """The leak is evaluated as x - (dmax - decay)*x // dmax to stay inside int64."""
+    big = np.full((2, 3), 2 ** 40, dtype=np.int64)
+    out = _leak(big, decay_q=(2 ** 16 - 1) - 1, dmax=2 ** 16 - 1)
+    assert np.all(out <= big)
+    assert np.all(out > 0)

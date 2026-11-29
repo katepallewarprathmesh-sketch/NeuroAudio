@@ -208,13 +208,21 @@ def hardware_document(
     state_bits: int = 16,
     weight_bits: int = 8,
     repeats: int = 20,
-    headroom: float = 8.0,
+    headroom: float = 0.0,
 ) -> dict[str, Any]:
-    """Full hardware-oriented report for one model and one spike batch."""
-    from .fixedpoint import compare_precisions
+    """Full hardware-oriented report for one model and one spike batch.
+
+    ``headroom <= 0`` (the default) measures the membrane dynamic range the
+    trained network actually uses and sizes the fixed-point state from it, so a
+    reported "int8 accuracy" is the accuracy of a format that can hold the state,
+    not of a format chosen before looking.
+    """
+    from .fixedpoint import compare_precisions, membrane_range
 
     act = dict(activity or {})
     act.setdefault("timesteps", int(spikes.shape[1]))
+    required = membrane_range(model, spikes)
+    headroom = float(headroom) if headroom and headroom > 0 else round(required * 1.05, 2)
     synops = synop_report(model, act)
     doc = {
         "memory": memory_report(model, state_bits=state_bits, weight_bits=weight_bits),
@@ -224,18 +232,20 @@ def hardware_document(
         "quantization": compare_precisions(
             model, spikes, labels=labels,
             configs=(
-                _preset(weight_bits, state_bits, 8, headroom),
-                _preset(weight_bits, state_bits, 12, headroom),
-                _preset(weight_bits, state_bits, 16, headroom * 2),
-                _preset(4, state_bits, 8, headroom),
+                _preset(weight_bits, state_bits, 16, headroom),
+                _preset(weight_bits, 24, 16, headroom),
+                _preset(weight_bits, 32, 16, headroom),
+                _preset(max(weight_bits - 4, 4), state_bits, 16, headroom),
             ),
         ),
         "quantization_preset": {
             "weight_bits": weight_bits,
             "state_bits": state_bits,
             "headroom": headroom,
-            "note": "state range as a multiple of the firing threshold; "
-                    "too little headroom saturates the membrane",
+            "required_headroom": round(required, 2),
+            "note": "state range as a multiple of the firing threshold, measured "
+                    "from the trained network; too little headroom saturates the "
+                    "membrane, and a small decay fraction loses the leak",
         },
     }
     doc["measured"] = ["latency", "spike activity"]

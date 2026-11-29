@@ -40,7 +40,7 @@ DEFAULTS = {
     "snn": {"epochs": 60, "lr": 3e-3, "batch_size": 64, "hidden": "256,128", "steps": 100,
             "time_slices": 4, "neurons_per_channel": 8, "transform": "none",
             "neuron": "lif", "recurrent": 0.0, "synapse_sparsity": 0.0, "temporal_pooling": "mean",
-            "qat_epochs": 0, "qat_bits": 8},
+            "qat_epochs": 0, "qat_bits": 8, "sparsity_penalty": 0.0},
 }
 
 
@@ -79,6 +79,8 @@ def train_fold(kind: str, fold: int, data_root: str, out_dir: Path, cfg: dict,
             recurrent=float(cfg.get("recurrent", 0.0)),
             synapse_sparsity=float(cfg.get("synapse_sparsity", 0.0)),
             temporal_pooling=cfg.get("temporal_pooling", "mean"),
+            qat_epochs=cfg.get("qat_epochs", 0),
+            qat_bits=cfg.get("qat_bits", 8),
         )
     else:
         kwargs["dropout"] = cfg.get("dropout", 0.3)
@@ -121,6 +123,15 @@ def train_fold(kind: str, fold: int, data_root: str, out_dir: Path, cfg: dict,
     y_train = torch.from_numpy(np.asarray(clf._features["train"].targets, np.int64))
     y_val = torch.from_numpy(np.asarray(clf._features["val"].targets, np.int64))
     fitter = fit_ann if kind == "ann" else fit_snn
+    # the activity penalty belongs to the training loop, not to the model
+    from neuroaudio._core.models.sparsity import SparsityConfig
+
+    from dataclasses import replace
+
+    # QAT holds the pre-quantised copy of every tensor in addition to the model,
+    # so it runs with a smaller minibatch to stay inside a CPU-only memory budget
+    qat_batch = 32 if int(cfg.get("qat_epochs", 0) or 0) > 0 else 64
+    train_cfg = replace(train_cfg, sparsity=SparsityConfig(penalty=float(cfg.get("sparsity_penalty", 0.0))))
     clf.history, clf.train_info = fitter(clf.model, train_t, y_train, val_t, y_val, train_cfg)
 
     qat_info = None
@@ -129,7 +140,8 @@ def train_fold(kind: str, fold: int, data_root: str, out_dir: Path, cfg: dict,
 
         qat_info = qat_finetune(
             clf.model, train_t, y_train, val_t, y_val,
-            QATConfig(epochs=int(cfg["qat_epochs"]), bits=int(cfg.get("qat_bits", 8)), seed=0),
+            QATConfig(epochs=int(cfg["qat_epochs"]), bits=int(cfg.get("qat_bits", 8)),
+                      batch_size=qat_batch, seed=0),
         )
     train_s = time.perf_counter() - t0
     clf._save()
@@ -228,6 +240,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--qat-epochs", type=int, default=0,
                     help="quantisation-aware fine-tune epochs after training (0 = off)")
     ap.add_argument("--qat-bits", type=int, default=8)
+    ap.add_argument("--sparsity-penalty", type=float, default=0.0,
+                    help="L1 spike-activity penalty during training")
     args = ap.parse_args(argv)
 
     out_dir = Path(args.out)
@@ -250,6 +264,7 @@ def main(argv: list[str] | None = None) -> int:
             cfg["temporal_pooling"] = args.temporal_pooling
             cfg["qat_epochs"] = args.qat_epochs
             cfg["qat_bits"] = args.qat_bits
+            cfg["sparsity_penalty"] = args.sparsity_penalty
         if args.epochs:
             cfg["epochs"] = args.epochs
             cfg["patience"] = args.epochs

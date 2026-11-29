@@ -1,0 +1,133 @@
+{
+  "protocol": {
+    "checkpoint": "runs/folds_mc/snn_fold5",
+    "fold": 5,
+    "clips": 200,
+    "budget_steps": [
+      40,
+      100
+    ],
+    "target_activity": 0.25,
+    "threshold_gain": 1.2,
+    "note": "same weights, same clips, same decoder; only the driving policy differs"
+  },
+  "arms": [
+    {
+      "arm": "fixed",
+      "accuracy": 0.335,
+      "macro_f1": 0.2544,
+      "events_per_clip": 5795682,
+      "dense_synapses_per_clip": 7193600,
+      "event_savings": 0.1943,
+      "mean_steps": 100.0,
+      "mean_latency_ms": 25.55,
+      "wall_seconds": 6.2,
+      "gated_fraction": 0.0,
+      "mean_confidence": 0.2267
+    },
+    {
+      "arm": "adaptive encoding",
+      "accuracy": 0.33,
+      "macro_f1": 0.2487,
+      "events_per_clip": 5750696,
+      "dense_synapses_per_clip": 7193600,
+      "event_savings": 0.2006,
+      "mean_steps": 100.0,
+      "mean_latency_ms": 24.94,
+      "wall_seconds": 6.1,
+      "gated_fraction": 0.0,
+      "mean_confidence": 0.2266,
+      "gain_vs_fixed": {
+        "accuracy_points": -0.5,
+        "events_saved_points": 0.63
+      }
+    },
+    {
+      "arm": "adaptive budget",
+      "accuracy": 0.33,
+      "macro_f1": 0.2519,
+      "events_per_clip": 5764176,
+      "dense_synapses_per_clip": 7150438,
+      "event_savings": 0.1939,
+      "mean_steps": 99.4,
+      "mean_latency_ms": 24.94,
+      "wall_seconds": 6.1,
+      "gated_fraction": 0.0,
+      "mean_confidence": 0.224,
+      "gain_vs_fixed": {
+        "accuracy_points": -0.5,
+        "events_saved_points": -0.04
+      }
+    },
+    {
+      "arm": "adaptive gating",
+      "accuracy": 0.335,
+      "macro_f1": 0.2534,
+      "events_per_clip": 5795649,
+      "dense_synapses_per_clip": 7193600,
+      "event_savings": 0.1943,
+      "mean_steps": 100.0,
+      "mean_latency_ms": 25.24,
+      "wall_seconds": 6.1,
+      "gated_fraction": 0.0,
+      "mean_confidence": 0.2268,
+      "gain_vs_fixed": {
+        "accuracy_points": 0.0,
+        "events_saved_points": 0.0
+      }
+    },
+    {
+      "arm": "adaptive full",
+      "accuracy": 0.33,
+      "macro_f1": 0.2475,
+      "events_per_clip": 5693071,
+      "dense_synapses_per_clip": 7118067,
+      "event_savings": 0.2002,
+      "mean_steps": 99.0,
+      "mean_latency_ms": 24.6,
+      "wall_seconds": 6.0,
+      "gated_fraction": 0.0,
+      "mean_confidence": 0.2235,
+      "gain_vs_fixed": {
+        "accuracy_points": -0.5,
+        "events_saved_points": 0.59
+      }
+    }
+  ],
+  "streaming": {
+    "windows": 3200,
+    "window_frames": 36,
+    "hop_frames": 12,
+    "adaptive_accuracy": 0.2081,
+    "fixed_accuracy": 0.2153,
+    "gated_fraction": 0.0394,
+    "note": "gating carries a decision forward when the window is steady and already confident; it costs zero synaptic events and is measured here, not assumed"
+  },
+  "verdict": "Adapting the encoder threshold, the step budget and the gate does not move the event count at comparable accuracy on this checkpoint: the events are carried by the encoder's error-diffusion channels, which are density controllers already and therefore insensitive to a threshold scale. What does move both accuracy and cost is the step budget, measured separately in runs/budget_sweep.json \u2014 which is why the shipped controller steers on budget and only skips windows in continuous audio.",
+  "delta_vs_fixed": {
+    "adaptive encoding": {
+      "accuracy": -0.005,
+      "events_per_clip": -44986,
+      "event_savings": 0.0063,
+      "mean_steps": 0.0
+    },
+    "adaptive budget": {
+      "accuracy": -0.005,
+      "events_per_clip": -31506,
+      "event_savings": -0.0004,
+      "mean_steps": -0.6
+    },
+    "adaptive gating": {
+      "accuracy": 0.0,
+      "events_per_clip": -33,
+      "event_savings": 0.0,
+      "mean_steps": 0.0
+    },
+    "adaptive full": {
+      "accuracy": -0.005,
+      "events_per_clip": -102611,
+      "event_savings": 0.0059,
+      "mean_steps": -1.0
+    }
+  }
+}

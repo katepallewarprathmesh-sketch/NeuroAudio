@@ -136,11 +136,23 @@ def _restore(model: nn.Module, originals: list[tuple[str, nn.Linear, nn.Linear]]
         setattr(parent, leaf, original)
 
 
+EVAL_BATCH = 64
+
+
 @torch.no_grad()
-def _accuracy(model: nn.Module, x: torch.Tensor, y: torch.Tensor) -> float:
+def _accuracy(model: nn.Module, x: torch.Tensor, y: torch.Tensor,
+              batch_size: int = EVAL_BATCH) -> float:
+    """Accuracy without materialising the whole eval set at once.
+
+    A spiking forward pass keeps a full timestep trace per sample, so evaluating
+    a large split in a single batch is a memory bug, not a speed decision.
+    """
     model.eval()
-    logits = _logits(model, x)
-    return float((logits.argmax(1) == y).float().mean())
+    correct = 0
+    for i in range(0, len(x), batch_size):
+        logits = _logits(model, x[i:i + batch_size])
+        correct += int((logits.argmax(1) == y[i:i + batch_size]).sum())
+    return correct / max(len(x), 1)
 
 
 def _logits(model: nn.Module, x: torch.Tensor) -> torch.Tensor:

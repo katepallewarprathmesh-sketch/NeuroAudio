@@ -1,0 +1,122 @@
+{
+  "runs": [
+    {
+      "variant": "baseline",
+      "seed": 0,
+      "val": 0.38749998807907104,
+      "test": 0.30250000953674316,
+      "rate": 0.24352369791666667,
+      "seconds": 139
+    },
+    {
+      "variant": "baseline",
+      "seed": 1,
+      "val": 0.36250001192092896,
+      "test": 0.3075000047683716,
+      "rate": 0.23941217447916666,
+      "seconds": 135
+    },
+    {
+      "variant": "baseline",
+      "seed": 2,
+      "val": 0.38999998569488525,
+      "test": 0.30000001192092896,
+      "rate": 0.21587688802083332,
+      "seconds": 132
+    },
+    {
+      "variant": "multichannel",
+      "seed": 0,
+      "val": 0.4050000011920929,
+      "test": 0.3400000035762787,
+      "rate": 0.23664765625,
+      "seconds": 139
+    },
+    {
+      "variant": "multichannel",
+      "seed": 1,
+      "val": 0.38749998807907104,
+      "test": 0.3425000011920929,
+      "rate": 0.231632421875,
+      "seconds": 136
+    },
+    {
+      "variant": "multichannel",
+      "seed": 2,
+      "val": 0.4025000035762787,
+      "test": 0.3174999952316284,
+      "rate": 0.19144934895833332,
+      "seconds": 133
+    },
+    {
+      "variant": "multichannel+pooling",
+      "seed": 0,
+      "val": 0.4025000035762787,
+      "test": 0.36500000953674316,
+      "rate": 0.21859615885416667,
+      "seconds": 135
+    },
+    {
+      "variant": "multichannel+pooling",
+      "seed": 1,
+      "val": 0.4050000011920929,
+      "test": 0.3375000059604645,
+      "rate": 0.22872434895833332,
+      "seconds": 134
+    },
+    {
+      "variant": "multichannel+pooling",
+      "seed": 2,
+      "val": 0.41749998927116394,
+      "test": 0.33000001311302185,
+      "rate": 0.20386315104166666,
+      "seconds": 133
+    }
+  ],
+  "summary": {
+    "baseline": {
+      "seeds": 3,
+      "test_mean": 0.3033,
+      "test_std": 0.0038,
+      "test_values": [
+        0.3025,
+        0.3075,
+        0.3
+      ],
+      "firing_rate_mean": 0.2329
+    },
+    "multichannel": {
+      "seeds": 3,
+      "test_mean": 0.3333,
+      "test_std": 0.0138,
+      "test_values": [
+        0.34,
+        0.3425,
+        0.3175
+      ],
+      "firing_rate_mean": 0.2199
+    },
+    "multichannel+pooling": {
+      "seeds": 3,
+      "test_mean": 0.3442,
+      "test_std": 0.0184,
+      "test_values": [
+        0.365,
+        0.3375,
+        0.33
+      ],
+      "firing_rate_mean": 0.2171
+    }
+  },
+  "protocol": {
+    "dataset": "ESC-50",
+    "val_fold": 4,
+    "test_fold": 5,
+    "epochs": 20,
+    "hidden": [
+      256,
+      128
+    ],
+    "steps": 100
+  }
+}

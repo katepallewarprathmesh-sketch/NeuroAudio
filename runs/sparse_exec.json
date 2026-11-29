@@ -1,0 +1,154 @@
+{
+  "protocol": {
+    "dataset": "ESC-50 fold 5",
+    "samples": 32,
+    "repeats": 3,
+    "host": "CPU only, 2 threads",
+    "engine": "event-driven accumulate, union mode"
+  },
+  "reference": {
+    "samples": 32,
+    "parity": {
+      "max_abs_logit_diff": 2.4851514126567054e-06,
+      "agreement_with_dense": 1.0,
+      "engine_dense_max_diff": 2.4851514126567054e-06
+    },
+    "work": {
+      "synaptic_events": 193980340,
+      "synaptic_events_per_sample": 6061885.625,
+      "dense_synapses": 230195200,
+      "dense_synapses_per_sample": 7193600.0,
+      "neuron_updates": 4915200,
+      "timesteps": 100,
+      "spikes_per_layer": [
+        14341.375,
+        16539.3125
+      ],
+      "active_fraction": 0.8427,
+      "savings_vs_dense": 0.1573
+    },
+    "latency_ms": {
+      "pytorch_dense_model": 128.46,
+      "reference_dense_loop": 296.96,
+      "event_driven": 755.08,
+      "speedup_vs_reference_dense": 0.393,
+      "speedup_vs_pytorch": 0.17,
+      "note": "event_driven runs one sample at a time, the way a single-core event fabric does; batch-parallel execution amortises the loop overhead and is reported separately by tools/sparse_report.py"
+    },
+    "accuracy": {
+      "dense": 0.25,
+      "event_driven": 0.25
+    },
+    "batch_latency_ms": {
+      "samples": 32,
+      "dense_ms": 164.12,
+      "event_driven_ms": 143.73,
+      "speedup": 1.142,
+      "note": "batch-level, loop overhead amortised; per-sample execution is in latency_ms"
+    },
+    "checkpoint": "runs/folds_mc/snn_fold5",
+    "encoder": "multichannel",
+    "firing_rate": 0.1573
+  },
+  "runs": [
+    {
+      "samples": 32,
+      "parity": {
+        "max_abs_logit_diff": 2.4851514126567054e-06,
+        "agreement_with_dense": 1.0,
+        "engine_dense_max_diff": 2.4851514126567054e-06
+      },
+      "work": {
+        "synaptic_events": 193980340,
+        "synaptic_events_per_sample": 6061885.625,
+        "dense_synapses": 230195200,
+        "dense_synapses_per_sample": 7193600.0,
+        "neuron_updates": 4915200,
+        "timesteps": 100,
+        "spikes_per_layer": [
+          14341.375,
+          16539.3125
+        ],
+        "active_fraction": 0.8427,
+        "savings_vs_dense": 0.1573
+      },
+      "latency_ms": {
+        "pytorch_dense_model": 128.46,
+        "reference_dense_loop": 296.96,
+        "event_driven": 755.08,
+        "speedup_vs_reference_dense": 0.393,
+        "speedup_vs_pytorch": 0.17,
+        "note": "event_driven runs one sample at a time, the way a single-core event fabric does; batch-parallel execution amortises the loop overhead and is reported separately by tools/sparse_report.py"
+      },
+      "accuracy": {
+        "dense": 0.25,
+        "event_driven": 0.25
+      },
+      "batch_latency_ms": {
+        "samples": 32,
+        "dense_ms": 164.12,
+        "event_driven_ms": 143.73,
+        "speedup": 1.142,
+        "note": "batch-level, loop overhead amortised; per-sample execution is in latency_ms"
+      },
+      "checkpoint": "runs/folds_mc/snn_fold5",
+      "encoder": "multichannel",
+      "firing_rate": 0.1573
+    },
+    {
+      "samples": 32,
+      "parity": {
+        "max_abs_logit_diff": 0.01161295151182884,
+        "agreement_with_dense": 1.0,
+        "engine_dense_max_diff": 0.01161295151182884
+      },
+      "work": {
+        "synaptic_events": 196661170,
+        "synaptic_events_per_sample": 6145661.5625,
+        "dense_synapses": 230195200,
+        "dense_synapses_per_sample": 7193600.0,
+        "neuron_updates": 4915200,
+        "timesteps": 100,
+        "spikes_per_layer": [
+          15572.9375,
+          15062.03125
+        ],
+        "active_fraction": 0.8543,
+        "savings_vs_dense": 0.1457
+      },
+      "latency_ms": {
+        "pytorch_dense_model": 132.89,
+        "reference_dense_loop": 305.62,
+        "event_driven": 796.87,
+        "speedup_vs_reference_dense": 0.384,
+        "speedup_vs_pytorch": 0.167,
+        "note": "event_driven runs one sample at a time, the way a single-core event fabric does; batch-parallel execution amortises the loop overhead and is reported separately by tools/sparse_report.py"
+      },
+      "accuracy": {
+        "dense": 0.34375,
+        "event_driven": 0.34375
+      },
+      "batch_latency_ms": {
+        "samples": 32,
+        "dense_ms": 188.26,
+        "event_driven_ms": 133.98,
+        "speedup": 1.405,
+        "note": "batch-level, loop overhead amortised; per-sample execution is in latency_ms"
+      },
+      "checkpoint": "runs/folds_mc_qat/snn_fold5",
+      "encoder": "multichannel",
+      "firing_rate": 0.1457
+    }
+  ],
+  "findings": [
+    "Event-driven execution reproduces the dense reference to float32 round-off (max |dlogit| 2.49e-06) while performing 84.3% of the dense synapse count.",
+    "The network's spike activity is 15.7% silent per sample, so the work saving is real but modest; the ceiling is set by activity, which is why an activity penalty is part of the plan.",
+    "On a CPU, executed one sample at a time (the way a single-core event fabric runs), the event-driven path costs 755 ms per 32-sample batch against 128 ms for dense BLAS: at this activity level the win is a hardware-mapping argument (synaptic events actually performed, and the energy they imply), not a host-latency one.",
+    "Amortising the loop over a batch recovers 1.14x of the dense throughput, which bounds how much of the gap is Python overhead rather than arithmetic."
+  ],
+  "rules": {
+    "dense bounds": "synapses = sum(in_features * out_features) per sample per timestep",
+    "event count": "one event per presynaptic spike crossing a connection",
+    "no estimation": "every number above is measured on this machine, never extrapolated to silicon"
+  }
+}

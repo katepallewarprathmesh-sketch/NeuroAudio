@@ -133,6 +133,30 @@ def build_parser() -> argparse.ArgumentParser:
                     help="state range as a multiple of the firing threshold")
     hw.add_argument("--out", default=None, help="write the report as JSON")
     hw.add_argument("--json", action="store_true")
+    se = sub.add_parser(
+        "sparse", help="dense vs event-driven execution: parity, synaptic events, latency"
+    )
+    se.add_argument("run_dir")
+    se.add_argument("--data", default=None, help="ESC-50 root (needed to encode real clips)")
+    se.add_argument("--samples", type=int, default=64)
+    se.add_argument("--mode", default="auto", choices=["auto", "gather", "union"],
+                    help="accumulation strategy for the event-driven engine")
+    se.add_argument("--out", default=None, help="write the report as JSON")
+    se.add_argument("--json", action="store_true")
+    se.add_argument("--break-even", action="store_true",
+                    help="also sweep input density to find where dense wins")
+    ad = sub.add_parser(
+        "adaptive", help="adaptive event-budget inference: decide how much compute to spend"
+    )
+    ad.add_argument("run_dir")
+    ad.add_argument("--audio", default=None, help="one audio file to classify adaptively")
+    ad.add_argument("--data", default=None, help="ESC-50 root for a held-out comparison")
+    ad.add_argument("--samples", type=int, default=200)
+    ad.add_argument("--budget-steps", default="40,85", help="min,max simulation steps")
+    ad.add_argument("--calibrate", nargs=2, default=None, metavar=("BUDGET", "DENSITY"),
+                    help="operating point from measured sweeps "
+                         "(runs/budget_sweep.json runs/density_sweep.json)")
+    ad.add_argument("--json", action="store_true")
 
     return p
 
@@ -368,6 +392,114 @@ def main(argv: list[str] | None = None) -> int:
             "parameters": clf.info()["parameters"],
         }
         _print(payload, args.json)
+
+    if args.command == "adaptive":
+        from .adaptive import AdaptivePipeline, AdaptiveSenseConfig, calibrate_from_sweeps
+        from .api import AudioClassifier
+
+        clf = AudioClassifier.load(args.run_dir)
+        if args.calibrate:
+            cfg = calibrate_from_sweeps(args.calibrate[0], args.calibrate[1])
+        else:
+            lo, hi = (int(v) for v in args.budget_steps.split(","))
+            cfg = AdaptiveSenseConfig(budget_steps=(lo, hi))
+        pipe = AdaptivePipeline(clf, cfg)
+
+        labels = None
+        if args.audio:
+            window = pipe.predict_file(args.audio)
+            payload = {
+                "config": cfg.as_dict(),
+                "file": str(args.audio),
+                "decision": window.as_dict(),
+            }
+            if args.json:
+                print(json.dumps(payload, indent=2))
+            else:
+                d = window.decision
+                print(f"file            : {args.audio}")
+                print(f"prediction      : {window.label} ({window.confidence:.3f})")
+                print(f"novelty         : {d.novelty:.3f} -> {d.reason}")
+                print(f"steps spent     : {d.steps} of {cfg.budget_steps[1]}")
+                print(f"synaptic events : {window.synaptic_events:,} "
+                      f"(dense {window.dense_synapses:,}, {window.savings_vs_dense:.1%} saved)")
+                print(f"latency         : {window.latency_ms:.2f} ms")
+        elif args.data:
+            from ._core.audio.features import build_extractor
+            from ._core.audio.preprocessing import PreprocessConfig as _PC
+            from ._core.audio.preprocessing import preprocess as _pre
+            from ._core.data.dataset import ESC50 as _ESC50
+
+            ds = _ESC50(Path(args.data), validate=False)
+            clips = list(ds.split(test_fold=5, val_fold=4, seed=0).test)[: args.samples]
+            extractor = build_extractor(clf.feature_config)
+            pre_cfg = clf.preprocess_config
+            pre_cfg = pre_cfg if isinstance(pre_cfg, _PC) else _PC(**pre_cfg)
+            patches = [extractor.extract_waveform(_pre(c.path, config=pre_cfg)) for c in clips]
+            labels = [c.target for c in clips]
+            preds, events, dense = [], [], []
+            for patch in patches:
+                window = pipe.predict_features(patch)
+                preds.append(clf.classes.index(window.label))
+                events.append(window.synaptic_events)
+                dense.append(window.dense_synapses)
+        else:
+            raise SystemExit("adaptive: pass --audio FILE or --data DATAROOT")
+        if True:
+            import numpy as _np
+
+            acc = float((_np.asarray(preds) == _np.asarray(labels)).mean()) if labels is not None else None
+            payload = {
+                "config": cfg.as_dict(),
+                "samples": len(preds),
+                "accuracy": acc,
+                "events_per_clip": int(_np.mean(events)),
+                "dense_synapses_per_clip": int(_np.mean(dense)),
+                "event_savings": float(1.0 - _np.mean(events) / max(_np.mean(dense), 1e-9)),
+                "mean_steps": pipe.budget.mean_steps,
+            }
+            if args.json:
+                print(json.dumps(payload, indent=2))
+            else:
+                print(f"adaptive config : steps {cfg.budget_steps[0]}-{cfg.budget_steps[1]}")
+                print(f"accuracy        : {'n/a' if acc is None else f'{acc:.4f}'}")
+                print(f"events / clip   : {payload['events_per_clip']:,} "
+                      f"({payload['event_savings']:.1%} fewer than dense)")
+                print(f"mean steps      : {payload['mean_steps']:.1f}")
+        return 0
+
+    if args.command == "sparse":
+        from .api import AudioClassifier
+        from ._core.deploy.sparse_exec import SparseEngine, compare_execution
+
+        clf = AudioClassifier.load(args.run_dir)
+        spikes, labels = _hardware_batch(clf, args.data, args.samples)
+        doc = compare_execution(clf.model, spikes, labels=labels, repeats=3)
+        doc["run_dir"] = str(args.run_dir)
+        engine = SparseEngine(clf.model, mode=args.mode)
+        if args.break_even:
+            doc["break_even"] = engine.break_even(spikes)
+        if args.out:
+            Path(args.out).parent.mkdir(parents=True, exist_ok=True)
+            Path(args.out).write_text(json.dumps(doc, indent=2))
+        if args.json:
+            print(json.dumps(doc, indent=2))
+        else:
+            work = doc["work"]
+            par = doc["parity"]
+            lat = doc["latency_ms"]
+            print(f"parity            : {par['agreement_with_dense']:.3f} agreement, "
+                  f"max |dlogit| {par['max_abs_logit_diff']:.2e}")
+            print(f"dense synapses    : {work['dense_synapses_per_sample']:,.0f} / sample")
+            print(f"synaptic events   : {work['synaptic_events_per_sample']:,.0f} / sample "
+                  f"({work['savings_vs_dense']:.1%} fewer)")
+            print(f"active fraction   : {work['active_fraction']:.3f}")
+            print(f"latency           : dense {lat['pytorch_dense_model']:.1f} ms, "
+                  f"event-driven {lat['event_driven']:.1f} ms "
+                  f"({lat['speedup_vs_pytorch']:.2f}x)")
+            if "break_even" in doc:
+                for row in doc["break_even"]:
+                    print(f"  density {row['active_fraction']:.3f} -> speedup {row['speedup']:.2f}x")
 
     if args.command == "hardware":
         from .api import AudioClassifier

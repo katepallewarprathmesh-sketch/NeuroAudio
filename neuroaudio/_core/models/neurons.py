@@ -123,11 +123,23 @@ class LifLayer(nn.Module):
             mem = self.init_state(tuple(x.shape), x.device)
         if self._impl is not None:
             return self._impl(x, mem)
-        # Native reference dynamics, identical to snnTorch's Leaky with
-        # reset_mechanism="subtract", reset_delay=False.
-        mem = self.beta * mem + x
+        # Native reference dynamics, identical to snnTorch's Leaky configured with
+        # reset_mechanism="subtract", reset_delay=False. snnTorch computes the
+        # reset signal from the *incoming* membrane before integrating, so the
+        # spike decision sees `- reset*threshold` and the update undoes it again:
+        #
+        #     reset = (mem_in > thr)
+        #     mem   = beta*mem_in + x - reset*thr
+        #     spk   = (mem > thr)
+        #     mem   = mem - (spk - reset)*thr        == beta*mem_in + x - spk*thr
+        #
+        # The membrane trajectory is the plain reset-by-subtraction rule, but the
+        # spike decisions differ from "reset on the same step" by exactly that
+        # `reset*thr` term — which is why this is written out instead of implied.
+        reset = (mem > self.threshold).to(mem.dtype)
+        mem = self.beta * mem + x - reset * self.threshold
         spk = _spike(mem - self.threshold, self.slope)
-        mem = mem - spk * self.threshold  # reset by subtraction
+        mem = mem - (spk - reset) * self.threshold
         return spk, mem
 
     def extra_repr(self) -> str:

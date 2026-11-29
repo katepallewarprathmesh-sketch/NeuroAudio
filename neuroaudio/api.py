@@ -237,6 +237,8 @@ class AudioClassifier:
         time_slices: int = 4,
         snn_backend: str = "snntorch",
         neuron: str = "lif",
+        qat_epochs: int = 0,
+        qat_bits: int = 8,
         recurrent: float = 0.0,
         synapse_sparsity: float = 0.0,
         temporal_pooling: str = "mean",
@@ -286,6 +288,8 @@ class AudioClassifier:
         self.time_slices = int(time_slices)
         self.snn_backend = snn_backend
         self.neuron = neuron
+        self.qat_epochs = int(qat_epochs)
+        self.qat_bits = int(qat_bits)
         self.recurrent = float(recurrent)
         self.synapse_sparsity = float(synapse_sparsity)
         self.temporal_pooling = temporal_pooling
@@ -484,6 +488,12 @@ class AudioClassifier:
                                     target_rate=sparsity_target_rate),
             **train_kwargs,
         )
+        qat_info = None
+        qat_config = None
+        if self.architecture == "snn" and int(qat_epochs) > 0:
+            from ._core.deploy.qat import QATConfig
+
+            qat_config = QATConfig(epochs=self.qat_epochs, bits=self.qat_bits, seed=self.seed)
         on_epoch = None
         if verbose:
             def on_epoch(epoch, history):  # noqa: ANN001
@@ -506,6 +516,16 @@ class AudioClassifier:
             self.history, self.train_info = fit_snn(
                 self.model, train_t, train_y, val_t, val_y, cfg, on_epoch=on_epoch,
             )
+            if qat_config is not None:
+                # quantisation-aware fine-tune against the integer weight grid,
+                # on training data only, before the checkpoint is written
+                from ._core.deploy.qat import qat_finetune
+
+                qat_info = qat_finetune(self.model, train_t, train_y, val_t, val_y, qat_config)
+                self.train_info["qat"] = {
+                    k: qat_info[k] for k in ("train_acc_before", "train_acc_after",
+                                             "val_acc_before", "val_acc_after", "best_epoch")
+                }
 
         if checkpoint:
             self._save()

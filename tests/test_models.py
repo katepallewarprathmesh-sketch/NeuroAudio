@@ -114,3 +114,26 @@ def test_activity_calibration_hits_target_rate():
     for key, value in report.items():
         if key.endswith("_rate"):
             assert 0.0 < value < 0.6, f"{key}={value} not near the target regime"
+
+
+def test_native_and_snntorch_track_step_by_step():
+    """The two back-ends must agree on spike times, not just on the trajectory.
+
+    snnTorch derives its reset signal from the incoming membrane
+    (``reset_delay=False``); the native reference has to do the same or the two
+    implementations disagree whenever a neuron crosses threshold twice.
+    """
+    import pytest
+
+    snn = pytest.importorskip("snntorch")
+    torch.manual_seed(0)
+    current = torch.randn(8, 4, 32) * 0.9
+    native = LifLayer(beta=0.9, threshold=1.0, backend="native")
+    library = LifLayer(beta=0.9, threshold=1.0, backend="snntorch")
+    mem_n = native.init_state((4, 32))
+    mem_l = library.init_state((4, 32))
+    for t in range(8):
+        spk_n, mem_n = native(current[t], mem_n)
+        spk_l, mem_l = library(current[t], mem_l)
+        assert torch.equal(spk_n, spk_l)
+        assert torch.allclose(mem_n, mem_l, atol=1e-6)

@@ -410,6 +410,7 @@ class EventEncoder(SpikeEncoder):
     def config(self) -> dict[str, Any]:
         return {
             **super().config(),
+            "density_scale": float(getattr(self, "density_scale", 1.0)),
             "delay_classes": self.delay_classes,
             "threshold_scale": self.threshold_scale,
             "median_window": self.median_window,
@@ -688,6 +689,11 @@ class MultichannelEventEncoder(SpikeEncoder):
         self.delta_threshold = float(delta_threshold)
         self.power_neurons = int(power_neurons)
         self.power_sigma = float(power_sigma)
+        # ``density_scale`` is the adaptive-control hook: it multiplies the
+        # error-diffusion thresholds, so an external controller can trade event
+        # count against detail without touching the trained weights. 1.0 = the
+        # configuration this checkpoint was trained with.
+        self.density_scale = 1.0
 
     # ------------------------------------------------------------------ shape
     @property
@@ -733,10 +739,14 @@ class MultichannelEventEncoder(SpikeEncoder):
         spikes = np.zeros((self.steps, 2 * bands), np.uint8)
         recon = np.zeros(bands, np.float64)
         step = 1.0 / max(self.steps // 4, 1)   # reconstruction step per spike
+        # a larger threshold means fewer, larger corrections (fewer events);
+        # the reconstruction step follows so the code stays a faithful description
+        thresh = self.delta_threshold * max(float(getattr(self, "density_scale", 1.0)), 1e-3)
+        step = step * max(float(getattr(self, "density_scale", 1.0)), 1e-3)
         for t in range(self.steps):
             err = values[:, t] - recon
-            up = err > self.delta_threshold
-            down = err < -self.delta_threshold
+            up = err > thresh
+            down = err < -thresh
             spikes[t, 0::2] = up.astype(np.uint8)
             spikes[t, 1::2] = down.astype(np.uint8)
             recon = recon + step * up - step * down
@@ -754,6 +764,7 @@ class MultichannelEventEncoder(SpikeEncoder):
     def config(self) -> dict[str, Any]:
         return {
             **super().config(),
+            "density_scale": float(getattr(self, "density_scale", 1.0)),
             "delay_classes": self.delay_classes,
             "threshold_scale": self.threshold_scale,
             "median_window": self.median_window,
