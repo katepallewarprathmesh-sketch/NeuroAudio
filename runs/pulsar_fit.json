@@ -1,0 +1,144 @@
+{
+  "datasheet": {
+    "source": "Pulsar Spiking Neural Processor Datasheet v1.0.7, October 2026",
+    "digital_array": {
+      "neurons": 384,
+      "synapses": 49152,
+      "weight_bits": 8,
+      "max_pre_inputs": 256,
+      "neuron_model": "LIF",
+      "cores": 12,
+      "neurons_per_core": 32
+    },
+    "analog_array": {
+      "neurons": 128,
+      "synapses": 16384,
+      "weight_bits": 6,
+      "note": "6-bit weights and Talamo reports analog neurons as not ready for use, so the analog array is not budget for a digital INT8 network"
+    },
+    "headline": {
+      "neurons": 512,
+      "synapses": 65536,
+      "note": "digital + analog combined; not the digital-only budget"
+    },
+    "onboard_encoders": [
+      "temporal contrast",
+      "integrate and fire",
+      "rate"
+    ],
+    "audio_interfaces": [
+      "I2S",
+      "PDM2PCM"
+    ]
+  },
+  "checkpoint": "runs/folds_mc/snn_fold5",
+  "as_shipped": {
+    "layers": [
+      {
+        "name": "fc[0]",
+        "fan_in": 128,
+        "neurons": 256,
+        "synapses": 32768,
+        "cores": 8,
+        "pre_inputs_ok": true
+      },
+      {
+        "name": "fc[1]",
+        "fan_in": 256,
+        "neurons": 128,
+        "synapses": 32768,
+        "cores": 4,
+        "pre_inputs_ok": true
+      },
+      {
+        "name": "fc[2]",
+        "fan_in": 128,
+        "neurons": 50,
+        "synapses": 6400,
+        "cores": 2,
+        "pre_inputs_ok": true
+      }
+    ],
+    "neurons": 434,
+    "synapses": 71936,
+    "cores": 14,
+    "digital_budget": {
+      "neurons": 384,
+      "synapses": 49152,
+      "cores": 12,
+      "weight_bits": 8
+    },
+    "neurons_ok": false,
+    "synapses_ok": false,
+    "cores_ok": false,
+    "pre_inputs_ok": true,
+    "synapse_reduction_needed": 0.3167
+  },
+  "candidates": [
+    {
+      "hidden": [
+        192,
+        96
+      ],
+      "neurons": 338,
+      "synapses": 47808,
+      "cores": 11,
+      "fits": true,
+      "array_use": 0.973
+    },
+    {
+      "hidden": [
+        160,
+        96
+      ],
+      "neurons": 306,
+      "synapses": 40640,
+      "cores": 10,
+      "fits": true,
+      "array_use": 0.827
+    },
+    {
+      "hidden": [
+        160,
+        64
+      ],
+      "neurons": 274,
+      "synapses": 33920,
+      "cores": 9,
+      "fits": true,
+      "array_use": 0.69
+    },
+    {
+      "hidden": [
+        128,
+        64
+      ],
+      "neurons": 242,
+      "synapses": 27776,
+      "cores": 8,
+      "fits": true,
+      "array_use": 0.565
+    },
+    {
+      "hidden": [
+        128,
+        48
+      ],
+      "neurons": 226,
+      "synapses": 24928,
+      "cores": 8,
+      "fits": true,
+      "array_use": 0.507
+    }
+  ],
+  "slicing_result": {
+    "note": "weights copied from the trained stack into narrower networks score at chance (0.015 to 0.020 on 400 held-out clips, 50 classes), so a fitting network must be trained at its target size",
+    "measured": {
+      "(192,96)": 0.0175,
+      "(160,96)": 0.02,
+      "(160,64)": 0.015,
+      "(128,64)": 0.015
+    },
+    "baseline": 0.37
+  }
+}
