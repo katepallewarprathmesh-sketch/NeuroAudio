@@ -19,6 +19,16 @@ What it never touches: anything under ``runs/`` that is JSON, markdown or a
 checkpoint, any source file, or anything that is tracked by git. ``--apply``
 refuses to run when the working tree is dirty, so an accidental deletion cannot
 land in the same commit as real work.
+
+Two more classes the workspace budget cares about, reported separately because
+they are not this repo's litter:
+
+* **build output** (``public/media``, ``dist``, ``build``): this project's own
+  build copies the film into ``public/media`` for the site, which doubles the
+  workspace cost of the film for nothing. The build can redo it in a second.
+* **duplicate uploads**: the same image or audio landed twice under ``uploads/``.
+  The later copy keeps its name and gets a ``.dup-1`` suffix instead, so nothing
+  is thrown away, it just stops being paid for twice.
 """
 
 from __future__ import annotations
@@ -84,6 +94,15 @@ def plan() -> dict[str, list[Path]]:
 
     classes["loose plots"] = sorted((ROOT / "runs").rglob("*.png"))
 
+    # build output that duplicates a source asset: public/media is a copy of the
+    # film and poster, made by tools/build_site.py, and remade on the next build
+    media = ROOT / "public" / "media"
+    classes["build output"] = sorted(p for p in media.glob("*") if p.is_file()) \
+        if media.is_dir() else []
+
+    # the same upload saved twice: reported here, and only renamed by dedupe()
+    classes["duplicate uploads"] = duplicates()
+
     # stale encoder output the retrain tools left in three separate home caches:
     # all three are the same 17 MB archive and the shipped checkpoint is done
     for name in ("nc_readout", "nc_beta", "nc_fit"):
@@ -92,6 +111,44 @@ def plan() -> dict[str, list[Path]]:
             classes.setdefault("stale home caches", []).append(d)
 
     return {k: v for k, v in classes.items() if v}
+
+
+def duplicates() -> list[Path]:
+    """Files under the workspace's uploads/ whose bytes already appear earlier.
+
+    Uploaded images land with a numbered name and the same picture can arrive
+    twice under a different number. Nothing is deleted: the later copy is renamed
+    with a ``.dup-N`` suffix so the duplicate stops being paid for twice.
+    """
+    import hashlib
+
+    up = _home() / "uploads"
+    if not up.is_dir():
+        return []
+    seen: dict[str, Path] = {}
+    out: list[Path] = []
+    for p in sorted(up.iterdir()):
+        if not p.is_file() or ".dup-" in p.name:
+            continue
+        digest = hashlib.sha1(p.read_bytes()).hexdigest()
+        if digest in seen:
+            out.append(p)
+        else:
+            seen[digest] = p
+    return out
+
+
+def dedupe(paths: list[Path]) -> int:
+    """Rename the copies, keeping every byte and the first copy's name."""
+    for p in paths:
+        n = 1
+        target = p.with_name(f"{p.name}.dup-{n}")
+        while target.exists():
+            n += 1
+            target = p.with_name(f"{p.name}.dup-{n}")
+        p.rename(target)
+        print(f"renamed duplicate: {p.name} -> {target.name}")
+    return 0
 
 
 def report(classes: dict[str, list[Path]]) -> None:
@@ -115,6 +172,8 @@ def report(classes: dict[str, list[Path]]) -> None:
 def apply(classes: dict[str, list[Path]], tracked: set[str]) -> int:
     removed = 0
     for name, paths in classes.items():
+        if name == "duplicate uploads":
+            continue                     # renamed below, never removed
         for p in paths:
             rel = p.relative_to(ROOT).as_posix() if p.is_relative_to(ROOT) else str(p)
             if rel in tracked or any(t.startswith(rel + "/") for t in tracked):
@@ -126,6 +185,7 @@ def apply(classes: dict[str, list[Path]], tracked: set[str]) -> int:
             else:
                 p.unlink()
             removed += size
+    dedupe(classes.get("duplicate uploads", []))
     print(f"reclaimed {_mb(removed)}")
     return 0
 
