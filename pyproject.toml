@@ -69,3 +69,11 @@ markers = [
     "slow: long-running integration tests",
     "dataset: tests that need a local ESC-50 copy",
 ]
+
+# Static site deployment. Without this block Vercel reads pyproject.toml, decides
+# the repository is a Python application, and refuses to build before it runs
+# anything of ours: "PYTHON_ENTRYPOINT_NOT_FOUND", pointing at tools/serve_web.py.
+# The deployed artefact is one HTML file, so the ASGI app here is the build
+# script itself, which is importable and returns a finished response.
+[tool.vercel]
+entrypoint = "tools.build_site:app"

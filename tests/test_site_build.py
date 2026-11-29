@@ -60,3 +60,40 @@ def test_vercel_ignores_the_python_app():
     cfg = json.loads((ROOT / "vercel.json").read_text())
     assert cfg.get("buildCommand") != "pip install ."
     assert "public" in cfg["outputDirectory"]
+
+
+def test_asgi_entrypoint_answers_every_path_vercel_will_use():
+    """Vercel's python runtime imports this exact object by name."""
+    import asyncio
+    import sys
+
+    sys.path.insert(0, str(ROOT))
+    from tools.build_site import app
+
+    async def call(path):
+        messages = []
+
+        async def receive():
+            return {"type": "http.request", "body": b""}
+
+        async def send(message):
+            messages.append(message)
+
+        await app({"type": "http", "path": path, "headers": []}, receive, send)
+        head, body = messages[0], messages[1]
+        return head["status"], dict(head["headers"]), body["body"]
+
+    status, headers, body = asyncio.run(call("/"))
+    assert status == 200 and b"<html" in body.lower()
+    status, headers, body = asyncio.run(call("/api/evidence"))
+    assert status == 200
+    assert headers[b"content-type"] == b"application/json; charset=utf-8"
+    assert len(json.loads(body)) >= 20
+    status, _, _ = asyncio.run(call("/unknown"))
+    assert status == 200            # a shared link never 404s
+
+
+def test_pyproject_declares_the_entrypoint_vercel_looks_for():
+    text = (ROOT / "pyproject.toml").read_text()
+    assert "[tool.vercel]" in text
+    assert 'entrypoint = "tools.build_site:app"' in text
