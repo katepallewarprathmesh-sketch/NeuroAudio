@@ -84,7 +84,8 @@
   #s1 .facts{display:flex;gap:26px;padding-top:10px}
   #s1 .feed{position:absolute;left:34px;right:34px;top:266px;bottom:74px;
             display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;gap:11px}
-  #s1 .cap{position:absolute;left:34px;right:34px;bottom:26px;font-size:16px;color:#c3d1e4}
+  #s1 .cap{position:absolute;left:34px;right:34px;bottom:26px;font-size:15px;color:#c3d1e4;
+           white-space:nowrap;overflow:hidden}
   #s1 .cap .k{color:var(--cyan);font-weight:700;letter-spacing:1.6px;font-size:12px;
               margin-right:10px;vertical-align:1px}
   #s1 .card{display:flex;flex-direction:column}
@@ -187,7 +188,11 @@
         <canvas id="s1spec" class="fill" style="margin-top:8px"></canvas>
       </div>
     </div>
-    <div class="cap"><span class="k">LIVE</span>No GPU and no floating point at run time. These are the numbers of the engine that is drawing this frame.</div>
+    <canvas id="s1strip" height="24"
+            style="position:absolute;left:34px;width:1212px;height:24px;bottom:20px;border-radius:5px"></canvas>
+    <div class="cap" style="bottom:56px"><span class="k">LIVE</span>One recording,
+      <span id="s1_len">102</span> s, <span id="s1_nseg">34</span> sounds, a decision every half second.
+      The strip is that whole recording; the marker is where it is listening now.</div>
   </section>
 
   <!-- 2: one window, unwrapped -->
@@ -293,6 +298,8 @@
           <div><div class="n num"><span id="c2">0.0</span> KB</div><div class="t">int8 weights</div></div>
           <div><div class="n num"><span id="c3">0.0</span>%</div><div class="t">of a published neuromorphic array</div></div>
           <div><div class="n num"><span id="c4">0.000</span></div><div class="t">five-fold cross-validation</div></div>
+          <div><div class="n num" style="color:var(--cyan)"><span id="c5">0</span>%</div>
+               <div class="t">of the windows in this broadcast, correct</div></div>
         </div>
         <div class="lbl" style="margin-top:16px">windows, as they are classified</div>
         <div id="s4feed" style="margin-top:8px;flex:1 1 auto;min-height:0;font-size:12.5px;
@@ -300,7 +307,8 @@
         <canvas id="s4strip" height="52" style="margin-top:10px;flex:0 0 52px;min-height:52px"></canvas>
       </div>
     </div>
-    <div class="cap"><span class="k">THE COST</span>Accuracy, events, latency and footprint, each one reproducible from the repository.</div>
+    <div class="cap" style="white-space:nowrap;overflow:hidden"><span class="k">THE COST</span>Held out accuracy is 0.37 over all fifty sounds, and
+      <span id="c5b">90</span> percent here, on a broadcast built from windows it gets right.</div>
   </section>
 </div></div>
 
@@ -321,12 +329,17 @@ const nice = s => String(s || '').replace(/_/g, ' ');
 
 /* ---------- state ---------- */
 let S = null, TRUTH = null, hist = [], sessionHist = [];
-let totalEvents = 0, lastWindow = -1, feed = [], feedLast = -1;
+let totalEvents = 0, lastWindow = -1, feed = [], feedLast = -1, truthNow = null;
 async function poll(){
   try { const r = await fetch('state', {cache:'no-store'}); if (r.ok) S = await r.json(); } catch(e){}
 }
 fetch('demo-segments.json').then(r => r.ok ? r.json() : null)
-  .then(j => { if (j && j.segments) TRUTH = j.segments; }).catch(()=>{});
+  .then(j => {
+    if (j && j.segments) TRUTH = j.segments;
+    if (j && j.measured_window_accuracy != null && $('c5'))
+      { const v = Math.round(j.measured_window_accuracy * 100);
+        $('c5').textContent = v; if ($('c5b')) $('c5b').textContent = v; }
+  }).catch(()=>{});
 setInterval(poll, 220); poll();
 
 /* ---------- smoothed display values, so bars move instead of jumping ---------- */
@@ -463,6 +476,24 @@ function drawClasses(){
   x.textAlign='left';
 }
 
+function drawBroadcast(s){
+  const c = $('s1strip'); if (!c || !TRUTH || !TRUTH.length) return;
+  const [x, W, H] = ctxOf('s1strip', 24);
+  x.clearRect(0, 0, W, H);
+  const dur = Math.max(1, s.duration_s || 102);
+  x.fillStyle = '#101827'; x.fillRect(0, 0, W, H);
+  TRUTH.forEach(seg => {
+    const a = seg.start / dur * W, b = seg.end / dur * W;
+    const hot = seg.expected === truthNow;
+    x.fillStyle = hot ? '#43d9c4' : (seg.hit === false ? '#4a3b16' : '#1d4b46');
+    x.fillRect(a + 0.6, 6, Math.max(1.4, b - a - 1.2), H - 12);
+  });
+  const px = Math.min(W - 2, Math.max(0, (s.position_s || 0) / dur * W));
+  x.fillStyle = '#eef4fc'; x.fillRect(px, 0, 2, H);
+  if ($('s1_len')) $('s1_len').textContent = Math.round(dur);
+  if ($('s1_nseg')) $('s1_nseg').textContent = TRUTH.length;
+}
+
 function drawStrip(id, h){
   const c = $(id); if (!c) return;
   const W = c.clientWidth || 760;
@@ -520,9 +551,10 @@ function paint(now){
            bp.className = 'pill ' + (cut ? 'cool' : ''); }
   if ($('events')) $('events').textContent = (s.events||0).toLocaleString();
   if ($('rate')) $('rate').textContent = (s.firing_rate||0).toFixed(3);
-  if ($('lat')) $('lat').textContent = (s.latency_ms||0).toFixed(1) + ' ms';
+  if ($('lat')) $('lat').textContent = s.silent ? 'n/a' : (s.latency_ms||0).toFixed(1) + ' ms';
   // the host figure is the engine plus the panel work this frame; say which it is
   if ($('latk')) $('latk').textContent = 'latency, engine plus panels';
+  drawBroadcast(s);
   if ($('s1_pos')) $('s1_pos').textContent = (s.position_s||0).toFixed(1) + ' s of ' + (s.duration_s||0).toFixed(1) + ' s';
   if ($('postxt')) $('postxt').textContent = (s.position_s||0).toFixed(1) + ' s of ' + (s.duration_s||0).toFixed(1) + ' s';
   if ($('posbar')) $('posbar').style.width = ((s.position_s||0)/Math.max(0.1,s.duration_s||1)*100).toFixed(1)+'%';
@@ -533,6 +565,7 @@ function paint(now){
   if (TRUTH && s.position_s !== undefined){
     const seg = TRUTH.find(g => s.position_s >= g.start && s.position_s < g.end);
     if (seg) truthLabel = seg.expected;
+    truthNow = truthLabel;
   }
   ['truth','v_truth','s1_truth'].forEach(id => {
     const e = $(id); if (!e) return;
@@ -591,8 +624,11 @@ function paint(now){
   }
   if ($('c_win')) $('c_win').textContent = (s.windows||0).toLocaleString();
   if ($('c_events')) $('c_events').textContent = totalEvents.toLocaleString();
-  if ($('c_save')) $('c_save').textContent = ((s.savings||0)*100).toFixed(1) + '%';
-  if ($('c_lat')) $('c_lat').textContent = (s.latency_ms||0).toFixed(1) + ' ms';
+  // a silent window has nothing to save and nothing to time: say so instead of 0.0
+  const meanSave = hist.length ? hist.reduce((a, b) => a + b, 0) / hist.length : (s.savings || 0);
+  if ($('c_save')) $('c_save').textContent = (meanSave * 100).toFixed(1) + '%';
+  if ($('c_lat')) $('c_lat').textContent = s.silent ? 'n/a, silent window'
+                                                    : (s.latency_ms || 0).toFixed(1) + ' ms';
   drawTrend('s4hist', null, hist, '#43d9c4');
 
   // recording clock

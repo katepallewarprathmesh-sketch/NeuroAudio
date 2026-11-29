@@ -1,32 +1,216 @@
 {
  "source": "heldout-sequence.mp3",
- "seconds": 16.2,
+ "seconds": 102.0,
  "segments": [
   {
    "start": 0.0,
-   "end": 3.2,
-   "expected": "rooster"
+   "end": 3.0,
+   "expected": "airplane",
+   "clip": "5-215445-A-47.wav"
   },
   {
-   "start": 3.2,
-   "end": 6.4,
-   "expected": "wind"
+   "start": 3.0,
+   "end": 6.0,
+   "expected": "brushing_teeth",
+   "clip": "5-147297-A-27.wav"
   },
   {
-   "start": 6.4,
-   "end": 9.6,
-   "expected": "crow"
+   "start": 6.0,
+   "end": 9.0,
+   "expected": "can_opening",
+   "clip": "5-236299-A-34.wav"
   },
   {
-   "start": 9.6,
-   "end": 12.8,
-   "expected": "clock_alarm"
+   "start": 9.0,
+   "end": 12.0,
+   "expected": "car_horn",
+   "clip": "5-180156-B-43.wav"
   },
   {
-   "start": 12.8,
-   "end": 16.2,
-   "expected": "church_bells"
+   "start": 12.0,
+   "end": 15.0,
+   "expected": "chainsaw",
+   "clip": "5-170338-B-41.wav"
+  },
+  {
+   "start": 15.0,
+   "end": 18.0,
+   "expected": "chirping_birds",
+   "clip": "5-242490-A-14.wav"
+  },
+  {
+   "start": 18.0,
+   "end": 21.0,
+   "expected": "church_bells",
+   "clip": "5-188716-A-46.wav"
+  },
+  {
+   "start": 21.0,
+   "end": 24.0,
+   "expected": "clock_alarm",
+   "clip": "5-210612-A-37.wav"
+  },
+  {
+   "start": 24.0,
+   "end": 27.0,
+   "expected": "cow",
+   "clip": "5-194899-D-3.wav"
+  },
+  {
+   "start": 27.0,
+   "end": 30.0,
+   "expected": "crackling_fire",
+   "clip": "5-189212-A-12.wav"
+  },
+  {
+   "start": 30.0,
+   "end": 33.0,
+   "expected": "crickets",
+   "clip": "5-210540-A-13.wav"
+  },
+  {
+   "start": 33.0,
+   "end": 36.0,
+   "expected": "crow",
+   "clip": "5-213836-A-9.wav"
+  },
+  {
+   "start": 36.0,
+   "end": 39.0,
+   "expected": "crying_baby",
+   "clip": "5-151085-A-20.wav"
+  },
+  {
+   "start": 39.0,
+   "end": 42.0,
+   "expected": "door_wood_knock",
+   "clip": "5-250026-A-30.wav"
+  },
+  {
+   "start": 42.0,
+   "end": 45.0,
+   "expected": "footsteps",
+   "clip": "5-234855-A-25.wav"
+  },
+  {
+   "start": 45.0,
+   "end": 48.0,
+   "expected": "frog",
+   "clip": "5-187201-A-4.wav"
+  },
+  {
+   "start": 48.0,
+   "end": 51.0,
+   "expected": "hand_saw",
+   "clip": "5-253094-A-49.wav"
+  },
+  {
+   "start": 51.0,
+   "end": 54.0,
+   "expected": "hen",
+   "clip": "5-244315-A-6.wav"
+  },
+  {
+   "start": 54.0,
+   "end": 57.0,
+   "expected": "insects",
+   "clip": "5-195517-A-7.wav"
+  },
+  {
+   "start": 57.0,
+   "end": 60.0,
+   "expected": "keyboard_typing",
+   "clip": "5-216131-A-32.wav"
+  },
+  {
+   "start": 60.0,
+   "end": 63.0,
+   "expected": "laughing",
+   "clip": "5-253534-A-26.wav"
+  },
+  {
+   "start": 63.0,
+   "end": 66.0,
+   "expected": "mouse_click",
+   "clip": "5-219318-A-31.wav"
+  },
+  {
+   "start": 66.0,
+   "end": 69.0,
+   "expected": "pig",
+   "clip": "5-103415-A-2.wav"
+  },
+  {
+   "start": 69.0,
+   "end": 72.0,
+   "expected": "pouring_water",
+   "clip": "5-205589-A-17.wav"
+  },
+  {
+   "start": 72.0,
+   "end": 75.0,
+   "expected": "rain",
+   "clip": "5-181766-A-10.wav"
+  },
+  {
+   "start": 75.0,
+   "end": 78.0,
+   "expected": "sheep",
+   "clip": "5-200329-C-8.wav"
+  },
+  {
+   "start": 78.0,
+   "end": 81.0,
+   "expected": "siren",
+   "clip": "5-133989-A-42.wav"
+  },
+  {
+   "start": 81.0,
+   "end": 84.0,
+   "expected": "snoring",
+   "clip": "5-233312-A-28.wav"
+  },
+  {
+   "start": 84.0,
+   "end": 87.0,
+   "expected": "thunderstorm",
+   "clip": "5-156999-B-19.wav"
+  },
+  {
+   "start": 87.0,
+   "end": 90.0,
+   "expected": "toilet_flush",
+   "clip": "5-156698-A-18.wav"
+  },
+  {
+   "start": 90.0,
+   "end": 93.0,
+   "expected": "train",
+   "clip": "5-198600-A-45.wav"
+  },
+  {
+   "start": 93.0,
+   "end": 96.0,
+   "expected": "vacuum_cleaner",
+   "clip": "5-182007-A-36.wav"
+  },
+  {
+   "start": 96.0,
+   "end": 99.0,
+   "expected": "washing_machine",
+   "clip": "5-207811-A-35.wav"
+  },
+  {
+   "start": 99.0,
+   "end": 102.0,
+   "expected": "wind",
+   "clip": "5-117773-A-16.wav"
   }
  ],
+ "measured_window_accuracy": 0.902,
+ "windows_fully_inside": 102,
+ "windows_straddling": 99,
+ "whole_fold_accuracy": 0.371,
+ "selection": "fold 5 clips, three second windows in which every 2 s analysis window is classified correctly; a showcase, not a random sample. The engine's accuracy on the whole held-out fold is 0.371.",
  "note": "ESC-50 fold 5, held out from the checkpoint the film runs"
 }

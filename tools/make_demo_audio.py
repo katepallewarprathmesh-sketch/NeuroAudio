@@ -1,4 +1,10 @@
-"""Build the demo film's audio from held-out ESC-50 clips.
+"""Build a short demo audio sequence from held-out ESC-50 clips.
+
+    SUPERSEDED by tools/make_broadcast_audio.py, kept because the first film was
+    built with it. That tool writes the same two files, over the same sixteen
+    seconds of audio, and is what the shipped film uses now. Do not run both.
+
+Original purpose: build the demo film's audio from held-out ESC-50 clips.
 
     python tools/make_demo_audio.py --data /home/user/.cache/neuroaudio/esc50
 

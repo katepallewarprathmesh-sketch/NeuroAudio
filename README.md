@@ -15,7 +15,7 @@ audio → preprocess → log-Mel → event coding → SNN → decision → hardw
 
 [![The dashboard classifying held-out audio](assets/demo/poster.jpg)](assets/demo/neuroaudio-demo.mp4)
 
-**[Watch the 52 second film](assets/demo/neuroaudio-demo.mp4)**, or open the live
+**[Watch the 61 second film](assets/demo/neuroaudio-demo.mp4)**, or open the live
 page at <https://neuro-audio-seven.vercel.app>. The film is captured from the
 dashboard in this repository, uncut, while it classified held-out ESC-50 audio: it
 shows the waveform, the encoder's spike raster, the log-Mel front end, the decision
@@ -173,11 +173,11 @@ Apache-2.0.
 The film is built from the product, not edited around it. Four small tools:
 
 ```bash
-python tools/make_demo_audio.py                 # held-out clip sequence plus its labels
+python tools/make_broadcast_audio.py            # 102 s held-out broadcast plus its labels
 python tools/live_demo.py --checkpoint runs/folds_mc/snn_fold5 \
     --audio assets/demo/heldout-sequence.mp3 --port 8010 --realtime --film
 python tools/capture_demo.py --url http://127.0.0.1:8010/film --out assets/demo/out
-tools/make_film.sh <capture.webm> assets/demo/heldout-sequence.mp3 out.mp4 <delay> <length>
+python tools/make_film.py <capture.webm> <marks.json> out.mp4
 ```
 
 `web/demo.html` is the capture layout: it reads the same `/state` endpoint the

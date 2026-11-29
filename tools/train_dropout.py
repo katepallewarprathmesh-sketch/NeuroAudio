@@ -44,6 +44,8 @@ def main(argv: list[str] | None = None) -> int:
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--data", default=str(ROOT.parent / ".cache" / "neuroaudio" / "esc50"))
     ap.add_argument("--out", default="runs/spike_dropout.json")
+    ap.add_argument("--cache", default="/var/tmp/nc_cache",
+                    help="directory for the extracted feature cache (reused between runs)")
     ap.add_argument("--dropout", type=float, default=0.1)
     ap.add_argument("--epochs", type=int, default=40)
     ap.add_argument("--seed", type=int, default=0)
@@ -60,7 +62,8 @@ def main(argv: list[str] | None = None) -> int:
                           transform="none", hidden=hidden, steps=args.steps,
                           time_slices=4, neuron="lif", temporal_pooling="last",
                           neurons_per_channel=8, seed=args.seed,
-                          cache_dir=str(ROOT / "cache"))
+                          cache_dir=str(args.cache if Path(args.cache).is_absolute()
+                                        else ROOT / args.cache))
     print(f"[dropout {args.dropout}] preparing inputs", flush=True)
     t0 = time.perf_counter()
     clf.train(dataset="esc50", data_root=args.data, epochs=args.epochs,
