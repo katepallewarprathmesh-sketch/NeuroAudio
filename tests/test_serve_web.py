@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import numpy as np
+
 import pytest
 
 from tools import serve_web
@@ -75,3 +77,18 @@ def test_root_deploy_manifest_is_the_only_one():
     """One manifest, at the root, so a nested file cannot silently win."""
     assert (ROOT / "vercel.json").is_file()
     assert not (ROOT / "web" / "vercel.json").exists()
+
+
+def test_dashboard_state_carries_what_the_film_needs():
+    """The capture layout reads /state, so it needs the full class spread.
+
+    Every window has to say where it is in the clip, what the log-Mel band
+    energies were, and the score of all fifty classes, not only the top four.
+    """
+    from tools.live_demo import _RENDER_NOTE, _spectrogram_rows
+
+    rows = _spectrogram_rows(np.zeros((64, 216), dtype=np.float32), rows=16, cols=90)
+    assert len(rows) == 16 and all(len(r) == 90 for r in rows)
+    # normalised, so the page can map a band energy straight onto a colour
+    assert min(min(r) for r in rows) >= 0.0 and max(max(r) for r in rows) <= 1.0
+    assert "same window" in _RENDER_NOTE

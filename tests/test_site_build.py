@@ -106,3 +106,38 @@ def test_pyproject_declares_the_entrypoint_vercel_looks_for():
     text = (ROOT / "pyproject.toml").read_text()
     assert "[tool.vercel]" in text
     assert 'entrypoint = "tools.build_site:app"' in text
+
+
+def test_the_film_and_its_poster_are_shipped_and_reachable(tmp_path):
+    """The page opens with the demo film, so the film has to be in the build.
+
+    The player is created on click, which means the page still loads no
+    subresources on its own: the poster is the only image, and it ships with the
+    build rather than being fetched from somewhere else.
+    """
+    out = tmp_path / "public"
+    subprocess.run([sys.executable, "tools/build_site.py", "--out", str(out)],
+                   cwd=ROOT, check=True, capture_output=True, timeout=180)
+    html = (out / "index.html").read_text()
+    assert "media/poster.jpg" in html
+    assert "media/neuroaudio-demo.mp4" in html
+    film = out / "media" / "neuroaudio-demo.mp4"
+    poster = out / "media" / "poster.jpg"
+    assert film.is_file() and film.stat().st_size > 1_000_000
+    assert poster.is_file() and poster.stat().st_size > 10_000
+
+
+def test_the_asgi_app_serves_the_film_without_a_build():
+    """Vercel answers from the ASGI entrypoint, so it has to know the film too."""
+    import asyncio
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("build_site", ROOT / "tools" / "build_site.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    for path, ctype in (("/media/neuroaudio-demo.mp4", "video/mp4"),
+                        ("/media/poster.jpg", "image/jpeg")):
+        status, got, body = mod._route(path)
+        assert status == 200 and got == ctype
+        assert len(body) > 10_000
