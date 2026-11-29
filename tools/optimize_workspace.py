@@ -60,6 +60,11 @@ def plan() -> dict[str, list[Path]]:
 
     classes["feature caches"] = sorted((ROOT / "cache").glob("*.npz")) \
         if (ROOT / "cache").is_dir() else []
+    # the diagnostic trainers cache their encodings here; same risk profile as
+    # above, and it is the biggest single file in the tree while a run is live
+    run_cache = ROOT / "runs" / "cache"
+    classes["run caches"] = sorted(run_cache.glob("*.npz")) \
+        if run_cache.is_dir() else []
 
     pycache = [p for p in ROOT.rglob("__pycache__") if p.is_dir()]
     classes["bytecode"] = pycache
