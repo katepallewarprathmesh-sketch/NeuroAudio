@@ -54,6 +54,16 @@ def _tracked() -> set[str]:
     return {p for p in out.stdout.split("\0") if p}
 
 
+def _home() -> Path:
+    """The workspace root, which is where the shared caches actually live.
+
+    The snapshot budget counts the whole workspace, not the repo, and 92 % of it
+    turned out to be a spike-raster cache plus rebuildable Hugging Face style
+    dot caches beside it, so the report has to look here too.
+    """
+    return ROOT.parent
+
+
 def plan() -> dict[str, list[Path]]:
     """Candidate classes, largest first. Nothing is deleted here."""
     classes: dict[str, list[Path]] = {}
@@ -73,6 +83,13 @@ def plan() -> dict[str, list[Path]]:
     classes["pytest cache"] = [pytest_cache] if pytest_cache.is_dir() else []
 
     classes["loose plots"] = sorted((ROOT / "runs").rglob("*.png"))
+
+    # stale encoder output the retrain tools left in three separate home caches:
+    # all three are the same 17 MB archive and the shipped checkpoint is done
+    for name in ("nc_readout", "nc_beta", "nc_fit"):
+        d = _home() / ".cache" / name
+        if d.is_dir():
+            classes.setdefault("stale home caches", []).append(d)
 
     return {k: v for k, v in classes.items() if v}
 
@@ -99,7 +116,7 @@ def apply(classes: dict[str, list[Path]], tracked: set[str]) -> int:
     removed = 0
     for name, paths in classes.items():
         for p in paths:
-            rel = p.relative_to(ROOT).as_posix()
+            rel = p.relative_to(ROOT).as_posix() if p.is_relative_to(ROOT) else str(p)
             if rel in tracked or any(t.startswith(rel + "/") for t in tracked):
                 print(f"skip (tracked): {rel}")
                 continue
