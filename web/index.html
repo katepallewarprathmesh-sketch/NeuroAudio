@@ -113,6 +113,33 @@
   .legend { display: flex; gap: 16px; font-size: 11.5px; color: var(--dim); margin-top: 10px; }
   .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 6px; }
 
+  /* ---------- film ---------- */
+  .film .ph { position: relative; display: block; }
+  .film .ph .play { pointer-events: none; }
+  .film {
+    margin: 44px 0 0; border: 1px solid var(--edge); border-radius: 16px; overflow: hidden;
+    background: var(--panel); position: relative;
+  }
+  .film video { display: block; width: 100%; height: auto; background: #05080d; }
+  .film .ph {
+    display: block; width: 100%; padding: 0; border: 0; background: #05080d;
+    position: relative; cursor: pointer;
+  }
+  .film .ph img { display: block; width: 100%; height: auto; opacity: .92; }
+  .film .play {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    width: 78px; height: 78px; border-radius: 50%; background: rgba(67,217,196,.92);
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 10px 40px rgba(0,0,0,.55);
+  }
+  .film .play svg { width: 30px; height: 30px; margin-left: 5px; }
+  .film .cap {
+    display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    padding: 13px 18px; font-size: 12.5px; color: var(--dim);
+    border-top: 1px solid var(--edge);
+  }
+  .film .cap b { color: var(--ink); font-weight: 600; }
+
   /* ---------- fit bars ---------- */
   .fit { display: grid; gap: 13px; margin-top: 6px; }
   .fit .row { font-size: 12px; }
@@ -192,6 +219,18 @@
       <div><div class="n" id="p-fit">n/a</div><div class="l">of the neuromorphic array used</div></div>
     </div>
   </header>
+
+  <div class="film" id="film">
+    <button class="ph" id="film-ph" aria-label="Play the demo film">
+      <img src="media/poster.jpg" alt="The NeuroAudio dashboard, classifying a held-out clip">
+      <span class="play"><svg viewBox="0 0 24 24" fill="#04231f"><path d="M8 5v14l11-7z"/></svg></span>
+    </button>
+    <div class="cap">
+      <span><b>The product, running.</b> Fifty-two seconds, uncut, recorded from the dashboard
+        in this repository as it classified held-out audio.</span>
+      <span class="mono"><span id="film-time">0:52</span> &middot; 1280 &times; 720</span>
+    </div>
+  </div>
 
   <section>
     <div class="kicker">The path a sound takes</div>
@@ -519,6 +558,19 @@
       body.appendChild(tr);
     });
   }
+
+  // The film is fetched only when someone asks to watch it. In a preview without
+  // network access the poster stays as it is, so the page never shows a dead player.
+  const ph = document.getElementById("film-ph");
+  if (ph) ph.addEventListener("click", () => {
+    const wrap = document.getElementById("film");
+    const v = document.createElement("video");
+    v.src = "media/neuroaudio-demo.mp4";
+    v.controls = true; v.autoplay = true; v.playsInline = true;
+    v.poster = "media/poster.jpg";
+    wrap.replaceChild(v, ph);
+    v.play().catch(() => {});
+  });
 
   async function load() {
     try {

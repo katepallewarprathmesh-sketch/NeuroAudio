@@ -20,7 +20,9 @@ neuromorphic processing visible:
 
 Input sources
 -------------
-``--file``  loop a clip (default: a held-out ESC-50 clip); the demo always runs
+``--audio`` loop a clip (default: a held-out ESC-50 clip); the demo always runs
+``--realtime`` advance one hop per hop of wall clock, so ``/state`` follows
+            the recording at listening speed instead of as fast as it is polled
 ``--mic``   live microphone via ``sounddevice`` when installed; the page falls back
             to the file source with a banner if no microphone is available, so the
             demo never breaks in front of an audience
@@ -55,6 +57,37 @@ from neuroaudio._core.audio.preprocessing import PreprocessConfig, normalize_amp
 WINDOW_S = 2.0
 HOP_S = 0.5
 SR = 22050
+
+_RENDER_NOTE = (
+    "waveform, raster and spectrogram are rendered from the same window: the waveform "
+    "is the input, the raster is the encoder's output, and the spectrogram is the log-Mel "
+    "band energies of that window"
+)
+
+
+def _spectrogram_rows(feats: np.ndarray, rows: int = 16, cols: int = 90) -> list[list[float]]:
+    """Log-Mel band energies, pooled to a small grid so the page can draw them."""
+    f = np.asarray(feats, dtype=np.float32)
+    if f.ndim != 2 or f.size == 0:
+        return []
+    bands, frames = f.shape
+    rows = min(rows, bands)
+    cols = min(cols, frames)
+    out_rows = []
+    for r in range(rows):
+        lo = int(r * bands / rows)
+        hi = max(lo + 1, int((r + 1) * bands / rows))
+        band = f[lo:hi].mean(axis=0)
+        if band.size >= cols:
+            idx = np.linspace(0, band.size - 1, cols).astype(int)
+            band = band[idx]
+        else:
+            band = np.pad(band, (0, cols - band.size), mode="edge")
+        out_rows.append([round(float(v), 3) for v in band])
+    flat = np.array(out_rows, dtype=np.float32).reshape(-1)
+    lo, hi = float(flat.min()), float(flat.max())
+    span = (hi - lo) or 1.0
+    return [[round(float((v - lo) / span), 3) for v in row] for row in out_rows]
 
 PAGE = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
@@ -324,6 +357,8 @@ class LiveEngine:
         self.lock = threading.Lock()
         self._cache: dict | None = None
         self._cache_pos = -1
+        self.realtime = bool(getattr(cfg, "realtime", False))
+        self._last_step_at = 0.0
         from neuroaudio.adaptive import AdaptivePipeline
 
         self.pipe = AdaptivePipeline(clf, cfg)
@@ -355,7 +390,26 @@ class LiveEngine:
 
     SILENCE_RMS = 2e-3
 
+    def _full_evidence(self, probabilities) -> dict:
+        """Every class with its probability, and the window's band energies.
+
+        The page shows the top four by default; this is what lets it widen the view
+        to all fifty classes and draw the spectrogram the network actually saw,
+        resolved from the ninety-frame raster (`render_note` says how).
+        """
+        p = np.asarray(probabilities, dtype=np.float64).reshape(-1)
+        order = np.argsort(p)[::-1]
+        all_cls = [{"label": str(self.clf.classes[i]), "p": round(float(p[i]), 4)} for i in order]
+        return {"all_classes": all_cls, "render_note": _RENDER_NOTE, "n_classes": len(all_cls)}
+
     def step(self) -> dict:
+        # real-time pacing: one hop per hop of wall clock. Without this the window
+        # is advanced on every poll, which is fast to look at but is not the rate
+        # the audio actually plays at.
+        if self.realtime and self._cache is not None:
+            since = time.perf_counter() - self._last_step_at
+            if since < HOP_S:
+                return self._cache
         y = self._slice()
         if self._cache is not None and self._cache_pos == self.pos:
             return self._cache
@@ -381,15 +435,22 @@ class LiveEngine:
                 "fixed_accuracy": None,
                 "windows": self.windows,
                 "source": self.source_name,
+                "position_s": round(self.pos / SR, 2),
+                "duration_s": round(self.audio.size / SR, 2),
                 "silent": True,
                 "rms": round(rms, 6),
                 "waveform": _downsample_wave(y, 600),
                 "event_marks": [],
                 "raster": [[0.0] * 90 for _ in range(26)],
+                "spectrogram": [],
+                "all_classes": [],
+                "render_note": _RENDER_NOTE,
+                "n_classes": len(self.clf.classes),
                 "top": [],
                 "verdict": _verdict(self.stats, self.expected),
             }
             self._cache, self._cache_pos = state, self.pos
+            self._last_step_at = time.perf_counter()
             return state
         feats = self.extractor.extract_waveform(y)
         window = self.pipe.predict_features(feats)
@@ -401,6 +462,7 @@ class LiveEngine:
                            "confidence": float(window.confidence)})
         spikes = self.pipe._encode(feats)
         raster = _downsample_raster(spikes[0], rows=26, cols=90)
+        _full = self._full_evidence(window.probabilities)
         state = {
             "label": window.label,
             "confidence": float(window.confidence),
@@ -419,15 +481,20 @@ class LiveEngine:
             "fixed_accuracy": _accuracy(self.stats, "fixed"),
             "windows": self.windows,
             "source": self.source_name,
+            "position_s": round(self.pos / SR, 2),
+            "duration_s": round(self.audio.size / SR, 2),
             "waveform": _downsample_wave(y, 600),
             "event_marks": _event_marks(spikes[0], 600),
             "raster": raster,
+            "spectrogram": _spectrogram_rows(feats),
+            **_full,
             "top": _top_k(window.probabilities, self.clf.classes, 4),
             "verdict": _verdict(self.stats, self.expected),
             "silent": False,
             "rms": round(rms, 6),
         }
         self._cache, self._cache_pos = state, self.pos
+        self._last_step_at = time.perf_counter()
         return state
 
 
@@ -556,8 +623,11 @@ def _accuracy(stats: list[dict], key: str) -> float | None:
 
 def _load_source(args, clf) -> tuple[np.ndarray, str]:
     if args.audio:
-        y = preprocess(args.audio, config=PreprocessConfig())
-        return y, Path(args.audio).name
+        # the whole file, not the 5 s training window: a long recording is the point
+        from neuroaudio._core.audio.preprocessing import load_audio
+
+        y = load_audio(args.audio, PreprocessConfig())
+        return np.asarray(y, dtype=np.float32), Path(args.audio).name
     ds_root = Path(args.data)
     meta = ds_root / "meta" / "esc50.csv"
     if meta.exists():
@@ -585,6 +655,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--host", default="0.0.0.0")
     ap.add_argument("--port", type=int, default=8000)
     ap.add_argument("--budget-steps", default="40,100")
+    ap.add_argument("--realtime", action="store_true",
+                    help="advance one hop per hop of wall clock instead of per poll")
+    ap.add_argument("--film", action="store_true",
+                    help="also serve web/demo.html at /film, the capture layout")
     ap.add_argument("--once", action="store_true", help="print one state as JSON and exit")
     args = ap.parse_args(argv)
 
@@ -593,9 +667,11 @@ def main(argv: list[str] | None = None) -> int:
 
     lo, hi = (int(v) for v in args.budget_steps.split(","))
     cfg = AdaptiveSenseConfig(budget_steps=(lo, hi))
+    realtime = bool(args.realtime)
     clf = AudioClassifier.load(args.checkpoint)
     audio, name = _load_source(args, clf)
     engine = LiveEngine(clf, audio, name, cfg)
+    engine.realtime = realtime
     engine.step()
 
     if args.once:
@@ -656,6 +732,26 @@ def main(argv: list[str] | None = None) -> int:
             print(f"[upload] {name}  {seconds:.1f} s  -> {first['label']}", flush=True)
 
         def do_GET(self):
+            if self.path.startswith("/demo-segments") and args.film:
+                meta = Path(__file__).resolve().parents[1] / "assets" / "demo" / "heldout-sequence.json"
+                body = meta.read_bytes() if meta.exists() else b"{}"
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            if self.path.startswith("/film") and args.film:
+                film = Path(__file__).resolve().parents[1] / "web" / "demo.html"
+                body = film.read_bytes() if film.exists() else b"film layout missing"
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                self.wfile.write(body)
+                return
             if self.path.startswith("/audio"):
                 y = np.asarray(engine.audio, dtype=np.float32)
                 pcm = np.clip(y, -1.0, 1.0)

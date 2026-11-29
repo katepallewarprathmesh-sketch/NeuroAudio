@@ -40,7 +40,17 @@ def build(out: Path) -> dict:
     if icon.exists():
         (out / "architecture.svg").write_text(icon.read_text())
 
-    return {"page_bytes": len(page), "rows": len(rows)}
+    media = out / "media"
+    media.mkdir(exist_ok=True)
+    film = ROOT / "assets" / "demo" / "neuroaudio-demo.mp4"
+    poster = ROOT / "assets" / "demo" / "poster.jpg"
+    if film.exists():
+        shutil.copyfile(film, media / "neuroaudio-demo.mp4")
+    if poster.exists():
+        shutil.copyfile(poster, media / "poster.jpg")
+
+    return {"page_bytes": len(page), "rows": len(rows),
+            "film": (media / "neuroaudio-demo.mp4").exists()}
 
 
 # --------------------------------------------------------------------------- #
@@ -70,8 +80,19 @@ def _rows() -> str:
     return _ROWS
 
 
+_MEDIA = {
+    "/media/neuroaudio-demo.mp4": ("video/mp4", "assets/demo/neuroaudio-demo.mp4"),
+    "/media/poster.jpg": ("image/jpeg", "assets/demo/poster.jpg"),
+}
+
+
 def _route(path: str) -> tuple[int, str, bytes]:
     """``(status, content_type, body)`` for one request path."""
+    if path in _MEDIA:
+        ctype, rel = _MEDIA[path]
+        f = ROOT / rel
+        if f.exists():
+            return 200, ctype, f.read_bytes()
     if path in ("/", "/index.html"):
         return 200, "text/html; charset=utf-8", _page().encode()
     if path in ("/api/evidence", "/api/evidence.json", "/api/evidence/"):

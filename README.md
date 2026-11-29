@@ -11,6 +11,17 @@ audio → preprocess → log-Mel → event coding → SNN → decision → hardw
 
 ![NeuroAudio architecture](assets/architecture.svg)
 
+## See it run
+
+[![The dashboard classifying held-out audio](assets/demo/poster.jpg)](assets/demo/neuroaudio-demo.mp4)
+
+**[Watch the 52 second film](assets/demo/neuroaudio-demo.mp4)**, or open the live
+page at <https://neuro-audio-seven.vercel.app>. The film is captured from the
+dashboard in this repository, uncut, while it classified held-out ESC-50 audio: it
+shows the waveform, the encoder's spike raster, the log-Mel front end, the decision
+with its confidence and step budget, the events each window cost, and all fifty
+class scores for every window.
+
 ## Highlights
 
 * **Adaptive event-budget intelligence.** The network measures signal change,
@@ -18,9 +29,10 @@ audio → preprocess → log-Mel → event coding → SNN → decision → hardw
   **15 % fewer synaptic operations while gaining 0.75 points of accuracy** over the
   fixed configuration. Steady, already-decided audio is answered with zero
   synaptic events.
-* **A live dashboard.** Waveform, spike raster, prediction, confidence, budget,
-  events performed and measured latency. Streamed every 250 ms from the same
-  engine the benchmarks use.
+* **A live dashboard.** Waveform, the encoder's spike raster, log-Mel band
+  energies, all fifty class scores, prediction, confidence, step budget, events
+  performed and measured latency. Streamed every 250 ms from the same engine the
+  benchmarks use, paced to the audio at one hop per 0.5 s of sound.
 * **Genuine event-driven execution.** Only synapses whose presynaptic neuron fired
   are touched: 6.06 M synaptic events against a 7.19 M dense bound, with exact
   agreement to the dense reference.
@@ -80,8 +92,8 @@ print(clf.stream("clip.wav", window_s=2.0).aggregate_label(clf.classes))
 ## Adaptive inference
 
 Open the dashboard, drop your own recording on the panel, and every 2 s window is
-classified as it plays, with accuracy against ESC-50 labels filled in automatically
-when the file came from the dataset.
+classified as it plays, with the correct answer shown beside it when the file came
+from the dataset.
 
 ```bash
 neuroaudio adaptive runs/<run_dir> --audio clip.wav
@@ -155,6 +167,24 @@ export NEUROAUDIO_DATA=../data/esc50
 ```
 
 Apache-2.0.
+
+## The demo film
+
+The film is built from the product, not edited around it. Four small tools:
+
+```bash
+python tools/make_demo_audio.py                 # held-out clip sequence plus its labels
+python tools/live_demo.py --checkpoint runs/folds_mc/snn_fold5 \
+    --audio assets/demo/heldout-sequence.mp3 --port 8010 --realtime --film
+python tools/capture_demo.py --url http://127.0.0.1:8010/film --out assets/demo/out
+tools/make_film.sh <capture.webm> assets/demo/heldout-sequence.mp3 out.mp4 <delay> <length>
+```
+
+`web/demo.html` is the capture layout: it reads the same `/state` endpoint the
+dashboard serves, and every cut is triggered by a measured mark (the first window,
+the first time the controller trims the budget below 100 steps) rather than by a
+hand written timeline. The sound track is laid against the moment the listening
+panel opened, which the capture script records, so audio and panels stay together.
 
 ## Public page
 
