@@ -4,7 +4,7 @@ A log-Mel frame stack is a *slowly varying* signal: consecutive frames are
 highly correlated, so amplitude-only coders (``rate``, ``threshold``) see a few
 loud bands and little else, and derivative coders (``delta``) produce long runs
 of identical values. The transforms here compute the same, label-preserving
-statistics an event camera sees — temporal contrast — without touching the audio:
+statistics an event camera sees, temporal contrast, without touching the audio:
 
 ``none``
     identity: the raw log-Mel/MFCC frame stack.

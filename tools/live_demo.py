@@ -20,7 +20,7 @@ neuromorphic processing visible:
 
 Input sources
 -------------
-``--file``  loop a clip (default: a held-out ESC-50 clip) — the demo always runs
+``--file``  loop a clip (default: a held-out ESC-50 clip); the demo always runs
 ``--mic``   live microphone via ``sounddevice`` when installed; the page falls back
             to the file source with a banner if no microphone is available, so the
             demo never breaks in front of an audience
@@ -56,7 +56,7 @@ SR = 22050
 PAGE = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>NeuroAudio — live event-driven audio intelligence</title>
+<title>NeuroAudio | live event-driven audio intelligence</title>
 <style>
  :root{--bg:#0b0f14;--panel:#131a22;--line:#1f2a36;--fg:#e8eef5;--dim:#8b9bad;
        --accent:#ff5a2b;--ok:#3ddc97;--warn:#ffc857;--spike:#5bc0eb}
@@ -106,27 +106,27 @@ PAGE = """<!doctype html>
 
   <section class="card">
     <h2>Decision</h2>
-    <div class="big" id="label">—</div>
-    <div class="conf" id="conf">confidence —</div>
+    <div class="big" id="label">waiting</div>
+    <div class="conf" id="conf">confidence pending</div>
     <div class="bar"><i id="confbar"></i></div>
     <p style="margin:12px 0 0"><span class="pill" id="reason">waiting</span></p>
     <div class="kv" style="margin-top:14px">
-      <div>novelty</div><div id="nov">—</div>
-      <div>step budget</div><div id="steps">—</div>
-      <div>synaptic events</div><div id="events">—</div>
-      <div>dense bound</div><div id="dense">—</div>
-      <div>event savings</div><div id="save">—</div>
-      <div>firing rate</div><div id="rate">—</div>
-      <div>latency</div><div id="lat">—</div>
+      <div>novelty</div><div id="nov">&middot;</div>
+      <div>step budget</div><div id="steps">&middot;</div>
+      <div>synaptic events</div><div id="events">&middot;</div>
+      <div>dense bound</div><div id="dense">&middot;</div>
+      <div>event savings</div><div id="save">&middot;</div>
+      <div>firing rate</div><div id="rate">&middot;</div>
+      <div>latency</div><div id="lat">&middot;</div>
     </div>
   </section>
 
   <section class="card">
     <h2>Computation</h2>
     <table>
-      <tr><td>adaptive events / window</td><td id="a_ev">—</td></tr>
-      <tr><td>fixed events / window</td><td id="f_ev">—</td></tr>
-      <tr><td>fixed decision (same audio)</td><td id="f_lab">—</td></tr>
+      <tr><td>adaptive events / window</td><td id="a_ev">&middot;</td></tr>
+      <tr><td>fixed events / window</td><td id="f_ev">&middot;</td></tr>
+      <tr><td>fixed decision (same audio)</td><td id="f_lab">&middot;</td></tr>
       <tr><td>windows processed</td><td id="n_win">0</td></tr>
     </table>
   </section>

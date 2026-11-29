@@ -357,12 +357,12 @@ class AudioClassifier:
             self._ann_inputs = out
             return out["train"], out
         # SNN: fit the encoder on TRAIN features only (no leakage), then encode.
-        # Spikes are kept as uint8 tensors — the model casts to float inside its
+        # Spikes are kept as uint8 tensors, the model casts to float inside its
         # forward pass, so we never materialise a (N, steps, neurons) float32
         # copy (~4x the memory). The test split is encoded on demand during
         # evaluation, one chunk at a time.
         # NOTE: encoders normalise internally (min-max ranges fitted on the
-        # training features), so they consume the raw feature arrays — applying
+        # training features), so they consume the raw feature arrays, applying
         # the z-score normalisation first would double-normalise and pin most
         # values to a single extreme (all-ones spike trains).
         raw = {

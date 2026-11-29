@@ -14,7 +14,7 @@ differs only in how it is driven:
 
 Reported per row: accuracy, macro F1, synaptic events per clip, dense bound,
 latency, and the mean step budget actually spent. A cost win counts only if
-accuracy stays comparable — both columns are in the same table on purpose.
+accuracy stays comparable, both columns are in the same table on purpose.
 """
 
 from __future__ import annotations
@@ -228,7 +228,7 @@ def main(argv: list[str] | None = None) -> int:
             "carried by the encoder's error-diffusion channels, which are density "
             "controllers already and therefore insensitive to a threshold scale. What "
             "does move both accuracy and cost is the step budget, measured separately "
-            "in runs/budget_sweep.json — which is why the shipped controller steers on "
+            "in runs/budget_sweep.json, which is why the shipped controller steers on "
             "budget and only skips windows in continuous audio."
         ),
         "delta_vs_fixed": {

@@ -6,31 +6,31 @@ each moment deserves. CPU-only, trained from scratch, with every number backed b
 a reproducible artefact.
 
 ```
-audio → preprocess → log-Mel → event coding → SNN → decision → hardware report
+audio > preprocess > log-Mel > event coding > SNN > decision > hardware report
 ```
 
 ![NeuroAudio architecture](assets/architecture.svg)
 
 ## Highlights
 
-- **Adaptive event-budget intelligence.** The network measures signal change,
-  event density and decision confidence, then spends computation where it matters —
+* **Adaptive event-budget intelligence.** The network measures signal change,
+  event density and decision confidence, then spends computation where it matters:
   **15 % fewer synaptic operations while gaining 0.75 points of accuracy** over the
   fixed configuration. Steady, already-decided audio is answered with zero
   synaptic events.
-- **A live dashboard.** Waveform, spike raster, prediction, confidence, budget,
-  events performed and measured latency — streamed every 250 ms from the same
+* **A live dashboard.** Waveform, spike raster, prediction, confidence, budget,
+  events performed and measured latency. Streamed every 250 ms from the same
   engine the benchmarks use.
-- **Genuine event-driven execution.** Only synapses whose presynaptic neuron fired
+* **Genuine event-driven execution.** Only synapses whose presynaptic neuron fired
   are touched: 6.06 M synaptic events against a 7.19 M dense bound, with exact
   agreement to the dense reference.
-- **Multi-channel event coding.** Onsets, sigma-delta events and band-power
-  populations run as three asynchronous channels per band — **+5.3 points** over
+* **Multi-channel event coding.** Onsets, sigma-delta events and band-power
+  populations run as three asynchronous channels per band. **+5.3 points** over
   frame-based coding with fewer input spikes.
-- **Hardware-conscious inference.** Integer weights, fixed-point neuron states,
+* **Hardware-conscious inference.** Integer weights, fixed-point neuron states,
   quantisation-aware training and a full resource report: **70.7 KB** of weights,
   **1.63 ms** per sample.
-- **10× smaller than the baseline.** 72 K parameters beat a 3.58 M-parameter MLP
+* **10× smaller than the baseline.** 72 K parameters beat a 3.58 M-parameter MLP
   by **11.5 accuracy points**.
 
 ## Results
@@ -106,8 +106,8 @@ neuroaudio deploy   runs/<run_dir> --device host --data ../data/esc50
 neuroaudio export-deployment runs/<run_dir> --out deploy/ --bits 8
 ```
 
-A backend is one small object — `name`, `available`, `run_spikes`, `describe` —
-registered with `na.register_device(...)`. `export-deployment` writes
+A backend is one small object with `name`, `available`, `run_spikes` and
+`describe`, registered with `na.register_device(...)`. `export-deployment` writes
 `topology.json`, `quantization.json`, `encoder.json` and `deployment.json`:
 everything a device toolchain needs. Integer inference reaches **0.385** against
 0.370 in float on the held-out fold.
@@ -117,7 +117,7 @@ everything a device toolchain needs. Integer inference reaches **0.385** against
 | stage | module | role |
 |---|---|---|
 | Dataset | `_core/data` | ESC-50 official folds, leakage audit, feature cache |
-| Audio | `_core/audio` | any input → 22 050 Hz mono, log-Mel / MFCC, augmentation |
+| Audio | `_core/audio` | resample, mono, log-Mel or MFCC, augmentation |
 | Encoding | `_core/encoding` | ten spike coders, event front-ends, delay classes |
 | Model | `_core/models` | digital LIF, adaptive LIF, recurrence, surrogate-gradient BPTT |
 | Inference | `_core/inference` | files, arrays, signals, streaming windows |

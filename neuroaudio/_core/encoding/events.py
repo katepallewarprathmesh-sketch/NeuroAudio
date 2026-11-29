@@ -11,8 +11,8 @@ the opposite convention: **an event carries its identity and its time**.
 This module implements that convention in the terms a digital-neuron network
 understands:
 
-* :func:`detect_events` finds onsets per mel band — rising spectral flux that
-  clears a local median threshold — and returns ``(band, time_step)`` events.
+* :func:`detect_events` finds onsets per mel band, rising spectral flux that
+  clears a local median threshold, and returns ``(band, time_step)`` events.
 * :func:`encode_events` maps those events onto input neurons with **delay
   coding**: each event becomes a small burst of spikes whose onset time encodes
   the event's sub-step timing (``delay_classes`` levels). Neurons are shared
@@ -24,7 +24,7 @@ understands:
 The consequence that matters for a spiking product: the input tensor is **binary
 by construction**. Integer-quantised synapses then hold ``-1/0/+1``-style weights
 with no loss of information, and the whole first layer is representable as
-connections with a delay — the shape of an event-driven accelerator.
+connections with a delay, the shape of an event-driven accelerator.
 """
 
 from __future__ import annotations

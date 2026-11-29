@@ -279,14 +279,14 @@ def fixed_point_forward(
     * currents are integer accumulations ``sum(spike_q * w_q)`` scaled by the
       per-output-channel weight scale, then re-expressed in state units;
     * the membrane is an integer whose unit is
-      ``threshold / (2 ** (state_bits - 1) - 1) * headroom`` — the threshold is an
+      ``threshold / (2 ** (state_bits - 1) - 1) * headroom``, the threshold is an
       exact integer, so the comparison costs one instruction;
     * the leak is ``(beta_q * mem) // dmax`` with ``beta_q`` a ``decay_bits``
       fraction, and the reset realigns ``mem`` to the integer threshold
       (otherwise truncation would leak one unit per spike);
-    * the readout keeps both decoders of the float model — a leaky evidence
+    * the readout keeps both decoders of the float model, a leaky evidence
       accumulator for display and the readout spike rate that actually forms the
-      logits — so the export is the same network, not a look-alike.
+      logits, so the export is the same network, not a look-alike.
     """
     cfg = cfg or FixedPointConfig()
     p = _extract(model)
@@ -418,7 +418,7 @@ def fixed_point_forward(
     rate = readout_sum.astype(np.float64) / max(t, 1)
     # the float model forms its logits from the leaky evidence accumulator when
     # that is the configured evidence source ("last"), and only falls back to
-    # averaging the readout current otherwise — mirror exactly that choice
+    # averaging the readout current otherwise, mirror exactly that choice
     if getattr(snn, "evidence_pooling", "last") == "last":
         membrane_q = evidence
     elif pooling == "last":

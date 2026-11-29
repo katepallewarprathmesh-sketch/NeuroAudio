@@ -11,7 +11,7 @@ changes *only how the network is driven*:
 5. update the confidence monitor, which feeds the next step-3 decision.
 
 Nothing here touches the weights, the split or the evaluation protocol, so an
-accuracy measured under adaptation is comparable with the fixed baseline — and the
+accuracy measured under adaptation is comparable with the fixed baseline, and the
 number of synaptic events that produced it is reported alongside.
 """
 
@@ -125,7 +125,7 @@ class AdaptivePipeline:
         Both knobs move together: the onset threshold and the error-diffusion
         threshold that carries most of the events. The density scale is bounded to
         ``[0.85, 1.3]`` because a measured sweep (``runs/density_sweep.json``) shows
-        accuracy collapsing beyond it — the controller steers inside the region the
+        accuracy collapsing beyond it, the controller steers inside the region the
         network tolerates instead of exploring freely.
         """
         enc = self.clf.encoder

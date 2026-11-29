@@ -9,7 +9,7 @@ Three distinct kinds of number live here, and they are never mixed:
 
 Energy is an *estimate* with declared per-operation costs. It is useful for
 comparing two spiking models on the same assumptions and useless as a claim
-about silicon — hence ``"energy_is_estimate": True`` in every document this
+about silicon, hence ``"energy_is_estimate": True`` in every document this
 module produces.
 """
 

@@ -10,7 +10,7 @@ For each simulation-step budget, measure on the held-out fold:
 * event savings against the dense bound at the full budget
 * measured latency
 
-The adaptive controller's operating point is chosen from this curve — not from
+The adaptive controller's operating point is chosen from this curve, not from
 an assumption about what "less" should mean.
 """
 

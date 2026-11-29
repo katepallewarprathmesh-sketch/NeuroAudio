@@ -2,9 +2,9 @@
 
 Reports clip-level accuracy three ways so the numbers stay comparable:
 
-* ``whole_clip``   — the standard non-streaming decision (reference point);
-* ``window``       — every window classified on its own, then a majority vote;
-* ``posterior``    — clip decision by averaging window posteriors.
+* ``whole_clip``  , the standard non-streaming decision (reference point);
+* ``window``      , every window classified on its own, then a majority vote;
+* ``posterior``   , clip decision by averaging window posteriors.
 
 Windows shorter than the trained input duration run in adapted (demo) mode and
 are labelled as such in the output; ``mean_fidelity`` says how much of each

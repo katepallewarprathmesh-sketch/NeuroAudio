@@ -6,7 +6,7 @@ pass uses *fake-quantised* weights (round to the integer grid, scale back), whil
 the backward pass keeps the straight-through gradient, so the weights adapt to
 the grid they will be stored on.
 
-The model is left with float storage at the end — the same convention as
+The model is left with float storage at the end, the same convention as
 :func:`neuroaudio._core.deploy.backends.quantize_module`, so a checkpoint stays
 portable and any export path (PTQ or QAT) reads identical parameter shapes.
 

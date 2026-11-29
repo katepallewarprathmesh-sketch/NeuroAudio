@@ -1,7 +1,7 @@
 """Spiking neuron primitives.
 
-The SNN model depends on a *minimal* interface — ``layer(x) -> (spikes, mem)``
-plus state init/reset — so the network is portable across back-ends:
+The SNN model depends on a *minimal* interface, ``layer(x) -> (spikes, mem)``
+plus state init/reset, so the network is portable across back-ends:
 
 * ``backend="snntorch"`` (default): wraps :class:`snntorch.Leaky`, the library
   used by the initial implementation (spec §4.6);
@@ -135,7 +135,7 @@ class LifLayer(nn.Module):
         #
         # The membrane trajectory is the plain reset-by-subtraction rule, but the
         # spike decisions differ from "reset on the same step" by exactly that
-        # `reset*thr` term — which is why this is written out instead of implied.
+        # `reset*thr` term, which is why this is written out instead of implied.
         reset = (mem > self.threshold).to(mem.dtype)
         mem = self.beta * mem + x - reset * self.threshold
         spk = _spike(mem - self.threshold, self.slope)
@@ -166,8 +166,8 @@ class AdaptiveLifLayer(nn.Module):
     burst suppresses the next spike) which is what makes the readout more
     selective on audio than a plain LIF.
 
-    The layer exposes the same interface as :class:`LifLayer` — ``init_state``,
-    ``forward(x, mem) -> (spikes, mem)`` — so the network can swap neurons
+    The layer exposes the same interface as :class:`LifLayer`, ``init_state``,
+    ``forward(x, mem) -> (spikes, mem)``, so the network can swap neurons
     without touching the training loop. The adaptation state is carried inside
     the membrane tuple.
     """

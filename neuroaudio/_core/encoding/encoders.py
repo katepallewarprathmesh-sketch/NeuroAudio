@@ -12,7 +12,7 @@ Turns audio features ``(channels, frames)`` into binary spike trains
 Interface::
 
     enc = build_encoder({"encoder": "latency", "steps": 100})
-    enc.fit(train_features)            # (N, C, T) — learns ranges from TRAIN data only
+    enc.fit(train_features)            # (N, C, T), learns ranges from TRAIN data only
     spikes = enc.encode(features)      # (N, steps, neurons) uint8 {0,1}
     enc.num_neurons, enc.config(), enc.get_state(), enc.from_state(...)
 
@@ -169,7 +169,7 @@ class RateEncoder(SpikeEncoder):
     Each channel drives one neuron; at every step a neuron fires with the
     probability proportional to the normalized amplitude. ``mode="poisson"``
     draws Bernoulli samples; ``mode="deterministic"`` (default) accumulates the
-    fractional rate and emits a spike whenever the accumulator crosses 1 —
+    fractional rate and emits a spike whenever the accumulator crosses 1,
     reproducible for a fixed seed and noise-free.
     """
 
@@ -217,7 +217,7 @@ class LatencyEncoder(SpikeEncoder):
     ``neurons_per_channel`` neurons per channel with receptive fields centred
     evenly on [0, 1]; a neuron fires once, at a latency proportional to how far
     the input falls from its centre. Strong inputs fire early, weak inputs late
-    or not at all within the window — the temporal code the SNN exploits.
+    or not at all within the window, the temporal code the SNN exploits.
     """
 
     name = "latency"
@@ -656,13 +656,13 @@ class MultichannelEventEncoder(SpikeEncoder):
     spikes, which is close to the integration limit of a dense LIF stack.
     Acoustic information, however, arrives on several *asynchronous* channels:
 
-    * **onset** — rising spectral flux (a transient happened, and when),
-    * **delta** — sigma-delta up/down neurons (the band is still moving),
-    * **power** — population coding of the band level (how loud, sustained).
+    * **onset**, rising spectral flux (a transient happened, and when),
+    * **delta**, sigma-delta up/down neurons (the band is still moving),
+    * **power**, population coding of the band level (how loud, sustained).
 
     Each channel keeps its own timing and its own input neurons, so the network
     sees transients *and* sustained content in one spike tensor. The result is
-    still binary and still delay-codable, but far richer than onsets alone —
+    still binary and still delay-codable, but far richer than onsets alone,
     multi-channel event encoding as a neuromorphic audio front-end does it.
 
     Layout of the output neurons, per band ``b``::

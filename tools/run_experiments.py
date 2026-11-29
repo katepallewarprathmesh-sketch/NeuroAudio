@@ -135,7 +135,7 @@ def stream_probe(clf: AudioClassifier, data_root: Path, n_clips: int = 8, window
 def comparison_table(records: list[dict]) -> str:
     """ANN vs SNN and encoder vs encoder, one row per run (test split)."""
 
-    def fmt(v, nd=3, dash="—"):
+    def fmt(v, nd=3, dash="n/a"):
         if v is None:
             return dash
         if isinstance(v, float):
@@ -179,9 +179,9 @@ def comparison_table(records: list[dict]) -> str:
         )
     lines.append("")
     lines.append(
-        "Notes: split = official ESC-50 protocol (train folds 1-3 / val fold 4 / test fold 5); "
-        "spike counts, firing rates and SynOps are activity counters — they are **not** energy "
-        "measurements. Inference latency is model-only (features and spike encoding excluded)."
+        "Notes: split = official ESC-50 protocol (train folds 1-3 / val fold 4 / test fold 5). "
+        "Spike counts, firing rates and SynOps are activity counters. Inference latency is "
+        "model only, features and spike encoding excluded."
     )
     return "\n".join(lines) + "\n"
 

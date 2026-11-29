@@ -8,8 +8,8 @@ Why this exists
 The shipped network is fully connected, so it sees the encoded spike raster as a
 bag of channels: temporal structure survives only through the LIF's own leak.
 A small convolutional stack over the (time x channel) raster learns local
-spectro-temporal features while staying a spiking network end to end — spikes
-in, spikes between layers, LIF readout — and stays small enough for a CPU.
+spectro-temporal features while staying a spiking network end to end, spikes
+in, spikes between layers, LIF readout, and stays small enough for a CPU.
 
 The comparison is deliberately controlled: same features, same encoder, same
 splits, same spike budget policy, and the fully connected baseline is re-run in

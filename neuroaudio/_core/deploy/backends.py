@@ -4,22 +4,22 @@ The spiking network is the only stage in the pipeline that runs on a
 neuromorphic device; feature extraction, spike encoding and decoding stay on the
 host. This module keeps that boundary in one place:
 
-* :class:`NeuroDevice` — the small contract a device plugin implements. A plugin
+* :class:`NeuroDevice`, the small contract a device plugin implements. A plugin
   registers itself under a name, so a new backend is one file and one import, not
   a change to the model, the pipeline or the CLI.
-* :class:`HostDevice` — always available; executes the PyTorch module on the
+* :class:`HostDevice`, always available; executes the PyTorch module on the
   host. It is the exact reference execution.
-* :func:`register_device` / :func:`get_device` / :func:`list_devices` — plugin
+* :func:`register_device` / :func:`get_device` / :func:`list_devices`, plugin
   registry.
-* :class:`DeployedPipeline` — runs inference through a device and checks it
+* :class:`DeployedPipeline`, runs inference through a device and checks it
   against the host reference, reporting parity instead of assuming it.
-* :func:`export_snn_deployment` — writes the device-ready artefact set: network
+* :func:`export_snn_deployment`, writes the device-ready artefact set: network
   topology, per-layer weight scales, and the host-side encode/decode hooks.
 
 Design rules that make the plug-in boundary honest:
 
 1. A backend must accept float32 spike trains of shape ``(B, T, F)`` and return
-   float32 class scores ``(B, C)`` — exactly the tensors the host module sees.
+   float32 class scores ``(B, C)``, exactly the tensors the host module sees.
 2. Weight quantisation is applied on the host for dense backends, and described
    in the export for integer backends, so a deployed model is *byte-identical*
    to the one used for the parity check.
@@ -151,7 +151,7 @@ def get_device(name: str, module: torch.nn.Module) -> NeuroDevice:
 
 
 def host_only_fallback(module: torch.nn.Module) -> HostDevice:
-    """Explicitly run on the host — never a silent substitution."""
+    """Explicitly run on the host, never a silent substitution."""
     _install_host_default(module)
     return HostDevice(module)
 
@@ -255,7 +255,7 @@ class DeployedPipeline:
         feats = pipe._normalise(feats)
         assert pipe.encoder is not None
         spikes = pipe.encoder.encode(feats)
-        # encoder returns (batch, steps, features) — exactly the device contract
+        # encoder returns (batch, steps, features), exactly the device contract
         return torch.from_numpy(np.ascontiguousarray(spikes.astype(np.float32)))
 
     def predict_arrays(self, feats: np.ndarray) -> np.ndarray:
@@ -320,7 +320,7 @@ def export_snn_deployment(
     ``quantization.json`` (per-layer integer scales), ``encoder.json``
     (host-side spike encoder state) and ``deployment.json`` (everything a
     device toolchain needs, plus the host parity reference). No weights are
-    embedded — they are regenerated from the checkpoint.
+    embedded, they are regenerated from the checkpoint.
     """
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)

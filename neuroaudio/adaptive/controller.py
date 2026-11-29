@@ -16,12 +16,12 @@ path and the dashboard.
 
 Design rules (kept deliberately strict):
 
-* the controller may only change how the *same* trained model is driven — never
+* the controller may only change how the *same* trained model is driven, never
   the weights, never the split, never the evaluation protocol;
 * every lever it moves is reported, so an accuracy number measured under
   adaptation can be compared against the fixed baseline with the event counts
   that produced it;
-* "fewer events" only counts if accuracy is comparable — the benchmarking tools
+* "fewer events" only counts if accuracy is comparable, the benchmarking tools
   report both in the same table.
 """
 

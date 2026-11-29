@@ -110,7 +110,7 @@ class SNNModel(nn.Module):
         # saturated and no class evidence reaches the readout).
         self._init_fan_in_scaling()
         self.lif = nn.ModuleList([self._make_neuron() for _ in range(len(cfg.hidden))])
-        # Output (readout) LIF: the spec's "spike decoder" — class evidence is
+        # Output (readout) LIF: the spec's "spike decoder", class evidence is
         # carried by the readout neurons' spike rate, not a raw current sum.
         self.out_lif = LifLayer(
             beta=cfg.beta,
@@ -303,7 +303,7 @@ class SNNModel(nn.Module):
         mems = [layer.init_state((b, dim), x.device) for layer, dim in zip(self.lif, self._dims())]
         out_mem = torch.zeros(b, self.cfg.num_classes, device=x.device)
         # Only the readout spike *rate* is needed for the logits, so accumulate
-        # running means instead of materialising (T, B, C) — at T=100 and
+        # running means instead of materialising (T, B, C), at T=100 and
         # B=512 that tensor alone is hundreds of MB.
         accumulate = return_output
         out_spikes = torch.zeros(t, b, self.cfg.num_classes, device=x.device) if accumulate else None
@@ -334,7 +334,7 @@ class SNNModel(nn.Module):
                 h = spk
             out_cur = self.fc[-1](h)
             readout_spk, out_state = self.out_lif(out_cur, out_state)
-            # graded evidence: readout current (O(1) after calibration) — the
+            # graded evidence: readout current (O(1) after calibration), the
             # LIF above is the spike decoder whose rate is the second code
             readout = out_cur
             # Two distinct decoders over the output current:

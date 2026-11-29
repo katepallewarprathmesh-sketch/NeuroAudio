@@ -1,4 +1,4 @@
-# runs/ — experiment evidence
+# runs/ experiment evidence
 
 JSON + PNG only; model weights (`*.pt`) are excluded by `.gitignore` and are
 reproduced by re-running `tools/`.
