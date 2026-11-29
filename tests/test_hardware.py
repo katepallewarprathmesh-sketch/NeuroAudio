@@ -32,13 +32,15 @@ def test_memory_counts_weights_and_state():
     params = doc["parameters"]
     assert params == sum(p.numel() for p in _model().parameters())
     assert doc["weight_bytes"]["int"] < doc["weight_bytes"]["float32"]
-    assert doc["state_bytes_per_inference"]["membrane"] == (10 + 6) * 16 / 8
+    # membrane covers every spiking layer, readout included
+    assert doc["state_bytes_per_inference"]["membrane"] == (10 + 6 + 4) * 16 / 8
     assert doc["state_bytes_per_inference"]["adaptation"] == 0.0
+    assert doc["state_bytes_per_inference"]["total"] == (10 + 6 + 4) * 16 / 8 + (10 + 6 + 4) / 8
 
 
 def test_adaptive_state_is_accounted_for():
     doc = memory_report(_model("adaptive"), state_bits=16)
-    assert doc["state_bytes_per_inference"]["adaptation"] == (10 + 6) * 16 / 8
+    assert doc["state_bytes_per_inference"]["adaptation"] == (10 + 6 + 4) * 16 / 8
 
 
 def test_synops_dense_bound_and_event_driven_bound():

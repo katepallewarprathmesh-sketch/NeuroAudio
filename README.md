@@ -2,7 +2,7 @@
 
 **Event-driven audio intelligence.** Sound is converted to sparse spikes, a
 digital spiking network classifies it, and the system decides how much computation
-each moment deserves. Runs on a plain CPU at 1.63 ms per inference, needs no GPU
+each moment deserves. Runs on a plain CPU at 1.15 ms per inference, needs no GPU
 at train or run time, and every number is backed by a reproducible artefact.
 
 ```
@@ -28,7 +28,7 @@ audio → preprocess → log-Mel → event coding → SNN → decision → hardw
   populations run as three asynchronous channels per band. **+5.3 points** over
   frame-based coding with fewer input spikes.
 * **Deploys where always-on audio actually lives.** **70.7 KB** of integer weights
-  and 816 B of neuron state fit inside an embedded MCU, with 1.63 ms per inference on a
+  and 922 B of neuron state fit inside an embedded MCU, with 1.15 ms per inference on a
   plain CPU core. No GPU, no floating point, no framework at run time.
 * **10× smaller than the baseline.** 72 K parameters beat a 3.58 M-parameter MLP
   by **11.5 accuracy points**.
@@ -51,8 +51,9 @@ Adaptive inference, measured on the held-out fold:
 | **adaptive (85 steps)** | **0.3775** | **4.92 M** |
 | event-driven engine | 0.3700 | 6.06 M vs 7.19 M dense |
 
-Hardware profile: 1.63 ms per sample (613 samples/s), 70.7 KB int8 weights,
-768 B of membrane state, 38.4 K neuron updates, 5.2 µJ per inference (estimated).
+Hardware profile: 1.15 ms per sample (871 samples/s), 70.7 KB int8 weights,
+868 B of membrane state (readout included), 38.4 K neuron updates,
+5.2 µJ per inference (estimated).
 
 Evidence for every figure is in [`runs/`](runs/README.md).
 

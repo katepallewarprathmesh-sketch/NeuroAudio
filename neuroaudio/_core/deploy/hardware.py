@@ -85,7 +85,12 @@ def memory_report(model, state_bits: int = 16, weight_bits: int = 8) -> dict[str
     """Parameter memory, state memory and buffer sizes for one inference."""
     linears = _layers(model)
     params = sum(p.numel() for p in model.parameters())
-    hidden = [l.out_features for l in linears[:-1]]
+    # Every spiking layer holds a membrane potential, the readout included: its
+    # logits are read from a pooled current over the last steps, so its membrane
+    # has to live somewhere too. Charging only the hidden layers understates the
+    # state by the readout width and disagrees with the per-layer rows below.
+    spiking = [l.out_features for l in linears]
+    hidden = spiking[:-1]
     per_layer = []
     for i, layer in enumerate(linears):
         per_layer.append({
@@ -96,6 +101,7 @@ def memory_report(model, state_bits: int = 16, weight_bits: int = 8) -> dict[str
             "weight_bytes_int": round(layer.weight.numel() * weight_bits / 8, 1),
             "state_bytes": round(layer.out_features * state_bits / 8, 1),
         })
+    adaptive = getattr(model.cfg, "neuron", "lif") == "adaptive"
     return {
         "parameters": int(params),
         "weight_bytes": {
@@ -103,12 +109,16 @@ def memory_report(model, state_bits: int = 16, weight_bits: int = 8) -> dict[str
             "float32": round(params * 4, 1),
         },
         "state_bytes_per_inference": {
-            "membrane": round(sum(hidden) * state_bits / 8, 1),
-            "adaptation": round(sum(hidden) * state_bits / 8, 1) if getattr(model.cfg, "neuron", "lif") == "adaptive" else 0.0,
-            "spike_flags": round(sum(hidden) / 8, 1),
+            # membrane + adaptation cover every spiking layer, readout included
+            "membrane": round(sum(spiking) * state_bits / 8, 1),
+            "adaptation": round(sum(spiking) * state_bits / 8, 1) if adaptive else 0.0,
+            "spike_flags": round(sum(spiking) / 8, 1),
+            "total": round(sum(spiking) * state_bits / 8 * (2 if adaptive else 1)
+                           + sum(spiking) / 8, 1),
         },
         "layers": per_layer,
-        "note": "state is per sample; batch inference multiplies membrane/adaptation bytes",
+        "note": ("state is per sample and includes the readout membrane; batch "
+                 "inference multiplies membrane/adaptation bytes"),
     }
 
 
