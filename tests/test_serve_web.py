@@ -29,10 +29,15 @@ def test_page_embeds_the_same_snapshot():
 
 
 def test_page_uses_no_external_resources():
-    """It has to render with no network at all: no CDN, no external fonts."""
+    """It has to render with no network at all: no CDN, no external fonts.
+
+    Hyperlinks are fine, subresources are not.
+    """
     html = (ROOT / "web" / "index.html").read_text()
-    assert "http://" not in html and "https://" not in html
     assert "<link" not in html
+    assert "@import" not in html
+    assert "<script src" not in html
+    assert "src=\"http" not in html
 
 
 def test_pipeline_arrows_survive_publication():

@@ -35,13 +35,22 @@ def test_build_runs_and_produces_a_servable_tree(tmp_path):
     assert len(rows) >= 20
 
 
-def test_page_needs_nothing_it_does_not_ship(tmp_path):
+def test_page_loads_nothing_it_does_not_ship(tmp_path):
+    """Offline-safe means no subresources, not no hyperlinks.
+
+    An <a href> to GitHub costs nothing until it is clicked, so outbound links are
+    allowed. Anything the browser fetches on load is not: no scripts, stylesheets,
+    fonts, images or @import.
+    """
     out = tmp_path / "public"
     subprocess.run([sys.executable, "tools/build_site.py", "--out", str(out)],
                    cwd=ROOT, check=True, capture_output=True, timeout=120)
     html = (out / "index.html").read_text()
-    assert "http://" not in html and "https://" not in html
     assert "<link" not in html
+    assert "@import" not in html
+    assert "<script src" not in html
+    assert "src=\"http" not in html
+    assert "url(http" not in html
     # the only fetch is same-origin, which the build answers with a static file
     assert 'fetch("/api/evidence"' in html
     assert (out / "api" / "evidence").exists()
