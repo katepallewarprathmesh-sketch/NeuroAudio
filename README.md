@@ -2,8 +2,8 @@
 
 **Event-driven audio intelligence.** Sound is converted to sparse spikes, a
 digital spiking network classifies it, and the system decides how much computation
-each moment deserves. CPU-only, trained from scratch, with every number backed by
-a reproducible artefact.
+each moment deserves. Runs on a plain CPU at 1.63 ms per inference, needs no GPU
+at train or run time, and every number is backed by a reproducible artefact.
 
 ```
 audio > preprocess > log-Mel > event coding > SNN > decision > hardware report
@@ -27,9 +27,9 @@ audio > preprocess > log-Mel > event coding > SNN > decision > hardware report
 * **Multi-channel event coding.** Onsets, sigma-delta events and band-power
   populations run as three asynchronous channels per band. **+5.3 points** over
   frame-based coding with fewer input spikes.
-* **Hardware-conscious inference.** Integer weights, fixed-point neuron states,
-  quantisation-aware training and a full resource report: **70.7 KB** of weights,
-  **1.63 ms** per sample.
+* **Deploys where always-on audio actually lives.** **70.7 KB** of integer weights
+  and 816 B of neuron state fit inside an embedded MCU, with 1.63 ms per inference on a
+  plain CPU core. No GPU, no floating point, no framework at run time.
 * **10× smaller than the baseline.** 72 K parameters beat a 3.58 M-parameter MLP
   by **11.5 accuracy points**.
 
