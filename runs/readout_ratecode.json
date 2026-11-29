@@ -1,0 +1,22 @@
+{
+  "checkpoint": "runs/folds_mc/snn_fold5",
+  "clips": {
+    "train": 1200,
+    "val": 400,
+    "test": 400
+  },
+  "before": {
+    "trained_decoder": 0.37,
+    "rate_decode": 0.2925
+  },
+  "after_readout_only": {
+    "trained_decoder": 0.3775,
+    "rate_decode": 0.2875
+  },
+  "verdict": {
+    "rate_decode_gain": -0.005,
+    "trained_decoder_change": 0.0075,
+    "reads_through_rate_decoder": false,
+    "note": "rate_decode is what a RateDecoder + MaxClassifier sees. A linear readout always sits between the population and that decoder, so this is an upper bound on what a rate-decoding target can extract from this architecture."
+  }
+}
