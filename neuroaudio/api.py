@@ -666,8 +666,12 @@ class AudioClassifier:
             if plots:
                 try:
                     plot_confusion(metrics.confusion, list(self.classes or []), out / f"{tag}_confusion.png")
+                    # the training curve is one curve per run: writing it once for
+                    # every split tripled the artefact size for no extra information
                     if self.history:
-                        plot_training(self.history, f"{self.name} ({split})", out / f"{tag}_training.png")
+                        curve = out / f"{self.architecture}_train_training.png"
+                        if not curve.exists():
+                            plot_training(self.history, f"{self.name} (train)", curve)
                 except Exception:  # noqa: BLE001 - plots are best-effort
                     pass
         return EvalResult.from_metrics(

@@ -256,7 +256,7 @@ def main(argv: list[str] | None = None) -> int:
                                  "encoder": args.encoder, "steps": args.steps,
                                  "epochs": args.epochs, "pretrained": False}
             out_path.parent.mkdir(parents=True, exist_ok=True)
-            out_path.write_text(json.dumps(store, indent=2))
+            out_path.write_text(json.dumps(store, separators=(",", ":"), default=float))
 
     summary = {}
     for name in {r["model"] for r in store["runs"]}:
@@ -264,7 +264,7 @@ def main(argv: list[str] | None = None) -> int:
         summary[name] = {"seeds": len(vals), "test_mean": round(float(np.mean(vals)), 4),
                          "test_std": round(float(np.std(vals, ddof=1)) if len(vals) > 1 else 0.0, 4)}
     store["summary"] = summary
-    out_path.write_text(json.dumps(store, indent=2))
+    out_path.write_text(json.dumps(store, separators=(",", ":"), default=float))
     print(json.dumps(summary, indent=2))
     return 0
 

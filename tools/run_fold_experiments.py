@@ -170,7 +170,7 @@ def train_fold(kind: str, fold: int, data_root: str, out_dir: Path, cfg: dict,
         "val": val,
         "run_dir": str(run_dir),
     }
-    (run_dir / "experiment.json").write_text(json.dumps(record, indent=2))
+    (run_dir / "experiment.json").write_text(json.dumps(record, separators=(",", ":"), default=float))
     return record
 
 
@@ -280,11 +280,11 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"  FAILED: {exc}", file=sys.stderr, flush=True)
                 traceback.print_exc()
                 store["errors"].append({"tag": tag, "error": repr(exc)})
-                summary_path.write_text(json.dumps(store, indent=2))
+                summary_path.write_text(json.dumps(store, separators=(",", ":"), default=float))
                 continue
             store["runs"].append(record)
             store["summary"] = summarise(store["runs"])
-            summary_path.write_text(json.dumps(store, indent=2))
+            summary_path.write_text(json.dumps(store, separators=(",", ":"), default=float))
             print(f"  {tag}: test acc {record['test']['accuracy']:.4f} "
                   f"(val {record['val']['accuracy']:.4f}) {record['train_seconds']:.0f}s", flush=True)
             (out_dir / "fold_table.md").write_text(fold_table(store["summary"]))

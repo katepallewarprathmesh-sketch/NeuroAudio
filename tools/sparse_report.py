@@ -117,7 +117,7 @@ def main(argv: list[str] | None = None) -> int:
     }
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(doc, indent=2))
+    out.write_text(json.dumps(doc, separators=(",", ":"), default=float))
     for r in runs:
         print(f"{r['checkpoint']}: events/sample {r['work']['synaptic_events_per_sample']:,.0f} "
               f"({r['work']['savings_vs_dense']:.1%} saved), parity {r['parity']['agreement_with_dense']:.2f}, "

@@ -92,7 +92,7 @@ def main(argv: list[str] | None = None) -> int:
                 "(github.com/katepallewarprathmesh-sketch/sensor2spike) integrated through "
                 "neuroaudio's encoder interface.",
     }
-    out.write_text(json.dumps(payload, indent=2))
+    out.write_text(json.dumps(payload, separators=(",", ":"), default=float))
     print(f"wrote {out}")
     return 0
 

@@ -141,7 +141,7 @@ def main(argv: list[str] | None = None) -> int:
             store["protocol"] = {"dataset": "ESC-50", "val_fold": 4, "test_fold": 5,
                                  "epochs": args.epochs, "hidden": list(hidden), "steps": args.steps}
             out_path.parent.mkdir(parents=True, exist_ok=True)
-            out_path.write_text(json.dumps(store, indent=2))
+            out_path.write_text(json.dumps(store, separators=(",", ":"), default=float))
 
     print(json.dumps(store["summary"], indent=2))
     return 0

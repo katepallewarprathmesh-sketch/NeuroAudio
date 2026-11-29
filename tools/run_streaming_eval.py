@@ -121,7 +121,7 @@ def main() -> int:
 
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(report, indent=2))
+    out.write_text(json.dumps(report, separators=(",", ":"), default=float))
     print(f"wrote {out}")
     print(f"whole-clip reference accuracy: {report['whole_clip_accuracy']}")
     return 0

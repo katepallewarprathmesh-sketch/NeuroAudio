@@ -29,9 +29,15 @@ def _jsonable(obj: Any) -> Any:
 
 
 def save_report(report: dict, path: str | Path) -> Path:
+    """Write a machine-read evidence file.
+
+    Compact on purpose: these files are parsed, not read by a human, and
+    indentation tripled their size on disk and in version control. Use
+    ``save_report(report, path, indent=2)`` when a diff has to be readable.
+    """
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(_jsonable(report), indent=2, default=float))
+    path.write_text(json.dumps(_jsonable(report), default=float, separators=(",", ":")))
     return path
 
 

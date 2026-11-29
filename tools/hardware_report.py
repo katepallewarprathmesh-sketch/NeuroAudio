@@ -143,7 +143,7 @@ def main(argv: list[str] | None = None) -> int:
 
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(doc, indent=2))
+    out.write_text(json.dumps(doc, separators=(",", ":"), default=float))
     print(json.dumps({k: doc[k] for k in ("memory", "compute", "latency")}, indent=2)[:1200])
     print(f"wrote {out}")
     return 0

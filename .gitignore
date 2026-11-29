@@ -2,11 +2,10 @@
 # ---- never touch source packages such as neuroaudio/_core/data) ----
 /data/
 /cache/
+/runs/cache/
 /*.npz
 
 # ---- model weights: reproducible by re-running tools/, too big for git ----
-/runs/*/model.pt
-/runs/*/*/model.pt
 *.pt
 *.pth
 *.ckpt
@@ -16,6 +15,7 @@
 
 # ---- python / tooling noise ----
 __pycache__/
+**/__pycache__/
 *.py[cod]
 *.egg-info/
 build/

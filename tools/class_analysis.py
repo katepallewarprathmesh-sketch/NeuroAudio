@@ -132,7 +132,7 @@ def main(argv: list[str] | None = None) -> int:
     doc["encoder"] = (clf.encoder_config or {}).get("encoder")
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(doc, indent=2))
+    out.write_text(json.dumps(doc, separators=(",", ":"), default=float))
     print(f"accuracy {doc['accuracy']:.4f} | macro F1 {doc['macro_f1']:.4f}")
     for row in doc["worst_f1"][:8]:
         print(f"  {row['class']:<18} F1 {row['f1']:.3f}  support {row['support']:2d}  "

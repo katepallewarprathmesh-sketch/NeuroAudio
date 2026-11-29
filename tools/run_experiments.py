@@ -89,7 +89,7 @@ def run_one(cfg: dict, data_root: str, out_dir: Path, verbose: bool = True) -> d
         "splits": {name: _clean(res) for name, res in results.items()},
         "run_dir": str(run_dir),
     }
-    (run_dir / "experiment.json").write_text(json.dumps(record, indent=2))
+    (run_dir / "experiment.json").write_text(json.dumps(record, separators=(",", ":"), default=float))
     if verbose:
         print(
             f"  {tag}: test acc {record['splits']['test']['accuracy']:.4f} | "
@@ -298,10 +298,10 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  FAILED: {exc}", file=sys.stderr, flush=True)
             traceback.print_exc()
             summary["errors"].append({"tag": cfg["tag"], "error": repr(exc)})
-            summary_path.write_text(json.dumps(summary, indent=2))
+            summary_path.write_text(json.dumps(summary, separators=(",", ":"), default=float))
             continue
         summary["runs"].append(record)
-        summary_path.write_text(json.dumps(summary, indent=2))
+        summary_path.write_text(json.dumps(summary, separators=(",", ":"), default=float))
 
     # ---- streaming probe with the primary SNN and the ANN
     streaming: dict = {}
@@ -316,7 +316,7 @@ def main(argv: list[str] | None = None) -> int:
                 streaming[tag] = stream_probe(clf, Path(data_root), n_clips=6)
             except Exception as exc:  # noqa: BLE001
                 streaming[tag] = {"error": repr(exc)}
-        (out_dir / "streaming.json").write_text(json.dumps(streaming, indent=2))
+        (out_dir / "streaming.json").write_text(json.dumps(streaming, separators=(",", ":"), default=float))
 
     # ---- NeuroBench export + comparison table
     if summary["runs"]:

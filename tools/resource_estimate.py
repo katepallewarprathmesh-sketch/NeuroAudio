@@ -123,7 +123,7 @@ def main(argv: list[str] | None = None) -> int:
     doc["run_dir"] = str(args.run)
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(doc, indent=2))
+    out.write_text(json.dumps(doc, separators=(",", ":"), default=float))
     print(json.dumps(doc["per_inference"], indent=2))
     print(f"wrote {out}")
     return 0

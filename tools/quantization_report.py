@@ -129,7 +129,7 @@ def main(argv: list[str] | None = None) -> int:
     }
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(doc, indent=2))
+    out.write_text(json.dumps(doc, separators=(",", ":"), default=float))
     print(f"float {float_acc:.4f} | qat {qat_acc if qat_acc is None else round(qat_acc, 4)}")
     for row in formats["formats"]:
         print(f"  w{row['weight_bits']}/s{row['state_bits']}: accuracy "
