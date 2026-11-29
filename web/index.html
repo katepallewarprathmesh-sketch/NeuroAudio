@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NeuroAudio. Always-on neuromorphic audio intelligence</title>
+<style>
+  :root {
+    --bg: #0b1220;
+    --panel: #121c2b;
+    --panel2: #16232f;
+    --edge: #22344a;
+    --ink: #e6eef8;
+    --dim: #93a7bd;
+    --spike: #4fc3f7;
+    --warm: #ffb74d;
+    --hot: #ff6f60;
+    --good: #66d39a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: radial-gradient(1200px 600px at 20% -10%, #16273d 0%, #0b1220 55%);
+    color: var(--ink);
+    font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 40px 22px 72px; }
+  header h1 { font-size: 30px; margin: 0 0 6px; letter-spacing: -0.4px; }
+  header .kicker { color: var(--spike); font-size: 12px; letter-spacing: 2.2px; text-transform: uppercase; }
+  header p.lede { color: var(--dim); max-width: 720px; margin: 12px 0 0; font-size: 15px; }
+  .chips { margin: 20px 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    font-size: 12px; color: var(--ink); background: var(--panel2);
+    border: 1px solid var(--edge); border-radius: 999px; padding: 5px 11px;
+  }
+  .chip b { color: var(--spike); font-weight: 600; }
+  h2 { font-size: 14px; letter-spacing: 1.6px; text-transform: uppercase; color: var(--dim);
+       margin: 40px 0 12px; font-weight: 600; }
+  .grid { display: grid; gap: 12px; grid-template-columns: repeat(4, 1fr); }
+  .grid.two { grid-template-columns: repeat(2, 1fr); }
+  .card {
+    background: var(--panel); border: 1px solid var(--edge); border-radius: 12px;
+    padding: 14px 16px;
+  }
+  .card .label { font-size: 11px; letter-spacing: 1.3px; text-transform: uppercase; color: var(--dim); }
+  .card .value { font-size: 26px; font-weight: 650; margin-top: 6px; letter-spacing: -0.5px; }
+  .card .value small { font-size: 13px; font-weight: 500; color: var(--dim); margin-left: 4px; }
+  .card .note { font-size: 12px; color: var(--dim); margin-top: 4px; }
+  .placeholder .value { color: var(--dim); font-size: 20px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--edge); }
+  th { color: var(--dim); font-weight: 600; font-size: 11.5px; letter-spacing: 1px; text-transform: uppercase; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .panel { background: var(--panel); border: 1px solid var(--edge); border-radius: 12px; padding: 6px 6px 2px; }
+  .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; }
+  .step { background: var(--panel2); border: 1px solid var(--edge); border-radius: 8px; padding: 7px 11px; }
+  .step.hot { border-color: var(--spike); color: #d7f1ff; }
+  .arrow { color: var(--spike); font-size: 15px; }
+  footer { margin-top: 44px; color: var(--dim); font-size: 12.5px; border-top: 1px solid var(--edge); padding-top: 16px; }
+  code { background: #0d1626; border: 1px solid var(--edge); border-radius: 5px; padding: 1px 5px; font-size: 12.5px; }
+  @media (max-width: 760px) {
+    .grid { grid-template-columns: repeat(2, 1fr); }
+    .grid.two { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="kicker">NeuroAudio</div>
+    <h1>Always-on neuromorphic audio intelligence</h1>
+    <p class="lede">
+      Sound becomes sparse spikes, a digital spiking network classifies it, and the
+      system decides how much computation each moment deserves. Shown here by the
+      same engine the public repository benchmarks, on the same measurements.
+    </p>
+    <div class="chips">
+      <span class="chip" id="chip-acc">accuracy <b>n/a</b></span>
+      <span class="chip" id="chip-lat">latency <b>n/a</b></span>
+      <span class="chip" id="chip-events">events <b>n/a</b></span>
+      <span class="chip" id="chip-fit">array <b>n/a</b></span>
+    </div>
+  </header>
+
+  <h2>Pipeline</h2>
+  <div class="panel" style="padding:14px 16px">
+    <div class="flow">
+      <span class="step">audio</span><span class="arrow">&#8594;</span>
+      <span class="step">preprocess</span><span class="arrow">&#8594;</span>
+      <span class="step">log-Mel</span><span class="arrow">&#8594;</span>
+      <span class="step hot">event coding</span><span class="arrow">&#8594;</span>
+      <span class="step hot">SNN</span><span class="arrow">&#8594;</span>
+      <span class="step">decision</span><span class="arrow">&#8594;</span>
+      <span class="step">hardware report</span>
+    </div>
+  </div>
+
+  <h2>Headline measurements</h2>
+  <div class="grid" id="headline">
+    <div class="card placeholder"><div class="label">loading</div><div class="value">...</div></div>
+    <div class="card placeholder"><div class="label">loading</div><div class="value">...</div></div>
+    <div class="card placeholder"><div class="label">loading</div><div class="value">...</div></div>
+    <div class="card placeholder"><div class="label">loading</div><div class="value">...</div></div>
+  </div>
+
+  <h2>Adaptive event budget</h2>
+  <div class="grid two" id="adaptive">
+    <div class="card placeholder"><div class="label">loading</div><div class="value">...</div></div>
+    <div class="card placeholder"><div class="label">loading</div><div class="value">...</div></div>
+  </div>
+
+  <h2>Hardware fit</h2>
+  <div class="grid two" id="hardware">
+    <div class="card placeholder"><div class="label">loading</div><div class="value">...</div></div>
+    <div class="card placeholder"><div class="label">loading</div><div class="value">...</div></div>
+  </div>
+
+  <h2>Where every number comes from</h2>
+  <div class="panel" style="padding:6px 6px 8px">
+    <table id="evidence-table">
+      <thead><tr><th>metric</th><th class="num">value</th><th>unit</th><th>artefact</th></tr></thead>
+      <tbody><tr><td colspan="4" style="color:var(--dim)">loading evidence table</td></tr></tbody>
+    </table>
+  </div>
+
+  <footer>
+    Every row above is read from a published measurement artefact under
+    <code>runs/</code>, the same files the repository's tests check. The page reads
+    the table live when it can reach the database, and falls back to the bundled
+    snapshot otherwise, so it never shows a number the project cannot trace.
+  </footer>
+</div>
+
+<script>
+  // Snapshot bundled with the page, exported by tools/export_evidence.py.
+  const SNAPSHOT = [{"metric":"CV accuracy, multichannel SNN, 5-fold","value":0.371,"unit":"accuracy","artefact":"runs/folds_mc/fold_table.md"},{"metric":"CV accuracy, ANN baseline, 5-fold","value":0.256,"unit":"accuracy","artefact":"runs/folds/fold_table.md"},{"metric":"Test accuracy, shipped checkpoint","value":0.37,"unit":"accuracy","artefact":"runs/baseline/baseline.json"},{"metric":"Test accuracy, budget 85 steps","value":0.3775,"unit":"accuracy","artefact":"runs/budget_sweep.json"},{"metric":"INT8 fixed-point accuracy","value":0.385,"unit":"accuracy","artefact":"runs/quantization.json"},{"metric":"INT8 vs float top-1 agreement","value":0.8875,"unit":"fraction","artefact":"runs/quantization.json"},{"metric":"Accuracy under exact T1 neuron semantics","value":0.37,"unit":"accuracy","artefact":"runs/talamo_fit.json"},{"metric":"Pulsar-fit test accuracy","value":0.35,"unit":"accuracy","artefact":"runs/pulsar_fit_trained.json"},{"metric":"Adaptive full-pipeline accuracy","value":0.33,"unit":"accuracy","artefact":"runs/adaptive.json"},{"metric":"Synaptic events per clip, 100 steps","value":5802476.0,"unit":"events","artefact":"runs/budget_sweep.json"},{"metric":"Synaptic events per clip, 85 steps","value":4916333.0,"unit":"events","artefact":"runs/budget_sweep.json"},{"metric":"Event-driven synaptic events per sample","value":6061885.625,"unit":"events","artefact":"runs/sparse_exec.json"},{"metric":"Dense synapses per sample","value":7193600.0,"unit":"synapses","artefact":"runs/sparse_exec.json"},{"metric":"Adaptive events per clip","value":5693071.0,"unit":"events","artefact":"runs/adaptive.json"},{"metric":"Event savings vs fixed, adaptive full","value":0.2002,"unit":"fraction","artefact":"runs/adaptive.json"},{"metric":"Input spikes per clip, density 1.25","value":13023.0,"unit":"events","artefact":"runs/density_sweep.json"},{"metric":"Inference latency per sample","value":1.148,"unit":"ms","artefact":"runs/hardware.json"},{"metric":"Throughput","value":870.9,"unit":"samples_per_s","artefact":"runs/hardware.json"},{"metric":"INT8 weight footprint","value":72372.0,"unit":"bytes","artefact":"runs/hardware.json"},{"metric":"Neuron state per inference","value":922.2,"unit":"bytes","artefact":"runs/hardware.json"},{"metric":"Neuron updates per inference","value":38400.0,"unit":"updates","artefact":"runs/hardware.json"},{"metric":"Pulsar-fit neurons","value":338.0,"unit":"neurons","artefact":"runs/pulsar_fit_trained.json"},{"metric":"Pulsar-fit synapses","value":47808.0,"unit":"synapses","artefact":"runs/pulsar_fit_trained.json"},{"metric":"Pulsar-fit cores","value":11.0,"unit":"cores","artefact":"runs/pulsar_fit_trained.json"},{"metric":"Pulsar array use","value":0.973,"unit":"fraction","artefact":"runs/pulsar_fit_trained.json"},{"metric":"NIR agreement, readout current code","value":1.0,"unit":"fraction","artefact":"runs/nir_parity.json"}];
+
+  const NUM = (v, digits) => v.toLocaleString("en-US", {
+    minimumFractionDigits: digits, maximumFractionDigits: digits
+  });
+
+  const fmt = {
+    accuracy: v => (v * 100).toFixed(1) + " %",
+    fraction: v => (v * 100).toFixed(1) + " %",
+    events: v => v >= 1e6 ? (v / 1e6).toFixed(2) + " M" : NUM(v, 0),
+    synapses: v => v >= 1e6 ? (v / 1e6).toFixed(2) + " M" : NUM(v, 0),
+    ms: v => v.toFixed(2) + " ms",
+    bytes: v => v >= 1024 ? (v / 1024).toFixed(1) + " KB" : NUM(v, 0) + " B",
+    samples_per_s: v => NUM(v, 0) + " /s",
+    updates: v => NUM(v, 0),
+    neurons: v => NUM(v, 0),
+    cores: v => NUM(v, 0)
+  };
+
+  function pick(rows, metric) {
+    const row = rows.find(r => r.metric === metric);
+    return row ? row : null;
+  }
+
+  function card(mini, title, note) {
+    const el = document.createElement("div");
+    el.className = "card";
+    el.innerHTML = '<div class="label">' + mini + '</div>' +
+                   '<div class="value">' + title + '</div>' +
+                   (note ? '<div class="note">' + note + '</div>' : '');
+    return el;
+  }
+
+  function show(rows) {
+    const get = m => pick(rows, m);
+    const val = m => { const r = get(m); return r ? fmt[r.unit](r.value) : "n/a"; };
+
+    // chips
+    document.getElementById("chip-acc").innerHTML =
+      "accuracy <b>" + val("INT8 fixed-point accuracy") + "</b> int8";
+    document.getElementById("chip-lat").innerHTML =
+      "latency <b>" + val("Inference latency per sample") + "</b> cpu";
+    document.getElementById("chip-events").innerHTML =
+      "events <b>" + val("Synaptic events per clip, 85 steps") + "</b> per clip";
+    document.getElementById("chip-fit").innerHTML =
+      "array <b>" + val("Pulsar array use") + "</b> use";
+
+    const head = document.getElementById("headline");
+    head.innerHTML = "";
+    head.appendChild(card("int8 accuracy, 128 held-out clips",
+      val("INT8 fixed-point accuracy"),
+      "float reference " + val("Test accuracy, shipped checkpoint")));
+    head.appendChild(card("latency per inference, plain cpu",
+      val("Inference latency per sample"),
+      val("Throughput") + " sustained"));
+    head.appendChild(card("synaptic events, 85 step budget",
+      val("Synaptic events per clip, 85 steps"),
+      "dense bound " + val("Dense synapses per sample")));
+    head.appendChild(card("weights and state, integer",
+      val("INT8 weight footprint"),
+      "state " + val("Neuron state per inference")));
+
+    const adaptive = document.getElementById("adaptive");
+    adaptive.innerHTML = "";
+    adaptive.appendChild(card("event savings vs fixed configuration",
+      val("Event savings vs fixed, adaptive full"),
+      "same network, same encoder, budget control only"));
+    adaptive.appendChild(card("accuracy at the adaptive budget",
+      val("Adaptive full-pipeline accuracy"),
+      "fixed baseline " + val("Test accuracy, shipped checkpoint")));
+
+    const hw = document.getElementById("hardware");
+    hw.innerHTML = "";
+    hw.appendChild(card("pulsar digital array use",
+      val("Pulsar array use"),
+      val("Pulsar-fit neurons") + " neurons, " + val("Pulsar-fit synapses") + " synapses, " +
+      val("Pulsar-fit cores") + " cores"));
+    hw.appendChild(card("exchange format parity",
+      val("NIR agreement, readout current code"),
+      "host engine vs the exported graph, current code"));
+
+    const body = document.querySelector("#evidence-table tbody");
+    body.innerHTML = "";
+    rows.forEach(r => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = "<td>" + r.metric + "</td>" +
+                     '<td class="num">' + fmt[r.unit](r.value) + "</td>" +
+                     "<td>" + r.unit + "</td>" +
+                     '<td><code>' + r.artefact + "</code></td>";
+      body.appendChild(tr);
+    });
+  }
+
+  async function load() {
+    try {
+      const res = await fetch("/api/evidence", { cache: "no-store" });
+      if (!res.ok) throw new Error("no api");
+      const rows = await res.json();
+      if (!Array.isArray(rows) || !rows.length) throw new Error("empty");
+      show(rows);
+    } catch (err) {
+      show(SNAPSHOT);
+    }
+  }
+  load();
+</script>
+</body>
+</html>

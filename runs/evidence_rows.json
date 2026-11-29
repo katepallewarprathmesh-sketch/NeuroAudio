@@ -1,0 +1,158 @@
+[
+ {
+  "metric": "CV accuracy, multichannel SNN, 5-fold",
+  "value": 0.371,
+  "unit": "accuracy",
+  "artefact": "runs/folds_mc/fold_table.md"
+ },
+ {
+  "metric": "CV accuracy, ANN baseline, 5-fold",
+  "value": 0.256,
+  "unit": "accuracy",
+  "artefact": "runs/folds/fold_table.md"
+ },
+ {
+  "metric": "Test accuracy, shipped checkpoint",
+  "value": 0.37,
+  "unit": "accuracy",
+  "artefact": "runs/baseline/baseline.json"
+ },
+ {
+  "metric": "Test accuracy, budget 85 steps",
+  "value": 0.3775,
+  "unit": "accuracy",
+  "artefact": "runs/budget_sweep.json"
+ },
+ {
+  "metric": "INT8 fixed-point accuracy",
+  "value": 0.385,
+  "unit": "accuracy",
+  "artefact": "runs/quantization.json"
+ },
+ {
+  "metric": "INT8 vs float top-1 agreement",
+  "value": 0.8875,
+  "unit": "fraction",
+  "artefact": "runs/quantization.json"
+ },
+ {
+  "metric": "Accuracy under exact T1 neuron semantics",
+  "value": 0.37,
+  "unit": "accuracy",
+  "artefact": "runs/talamo_fit.json"
+ },
+ {
+  "metric": "Pulsar-fit test accuracy",
+  "value": 0.35,
+  "unit": "accuracy",
+  "artefact": "runs/pulsar_fit_trained.json"
+ },
+ {
+  "metric": "Adaptive full-pipeline accuracy",
+  "value": 0.33,
+  "unit": "accuracy",
+  "artefact": "runs/adaptive.json"
+ },
+ {
+  "metric": "Synaptic events per clip, 100 steps",
+  "value": 5802476.0,
+  "unit": "events",
+  "artefact": "runs/budget_sweep.json"
+ },
+ {
+  "metric": "Synaptic events per clip, 85 steps",
+  "value": 4916333.0,
+  "unit": "events",
+  "artefact": "runs/budget_sweep.json"
+ },
+ {
+  "metric": "Event-driven synaptic events per sample",
+  "value": 6061885.625,
+  "unit": "events",
+  "artefact": "runs/sparse_exec.json"
+ },
+ {
+  "metric": "Dense synapses per sample",
+  "value": 7193600.0,
+  "unit": "synapses",
+  "artefact": "runs/sparse_exec.json"
+ },
+ {
+  "metric": "Adaptive events per clip",
+  "value": 5693071.0,
+  "unit": "events",
+  "artefact": "runs/adaptive.json"
+ },
+ {
+  "metric": "Event savings vs fixed, adaptive full",
+  "value": 0.2002,
+  "unit": "fraction",
+  "artefact": "runs/adaptive.json"
+ },
+ {
+  "metric": "Input spikes per clip, density 1.25",
+  "value": 13023.0,
+  "unit": "events",
+  "artefact": "runs/density_sweep.json"
+ },
+ {
+  "metric": "Inference latency per sample",
+  "value": 1.148,
+  "unit": "ms",
+  "artefact": "runs/hardware.json"
+ },
+ {
+  "metric": "Throughput",
+  "value": 870.9,
+  "unit": "samples_per_s",
+  "artefact": "runs/hardware.json"
+ },
+ {
+  "metric": "INT8 weight footprint",
+  "value": 72372.0,
+  "unit": "bytes",
+  "artefact": "runs/hardware.json"
+ },
+ {
+  "metric": "Neuron state per inference",
+  "value": 922.2,
+  "unit": "bytes",
+  "artefact": "runs/hardware.json"
+ },
+ {
+  "metric": "Neuron updates per inference",
+  "value": 38400.0,
+  "unit": "updates",
+  "artefact": "runs/hardware.json"
+ },
+ {
+  "metric": "Pulsar-fit neurons",
+  "value": 338.0,
+  "unit": "neurons",
+  "artefact": "runs/pulsar_fit_trained.json"
+ },
+ {
+  "metric": "Pulsar-fit synapses",
+  "value": 47808.0,
+  "unit": "synapses",
+  "artefact": "runs/pulsar_fit_trained.json"
+ },
+ {
+  "metric": "Pulsar-fit cores",
+  "value": 11.0,
+  "unit": "cores",
+  "artefact": "runs/pulsar_fit_trained.json"
+ },
+ {
+  "metric": "Pulsar array use",
+  "value": 0.973,
+  "unit": "fraction",
+  "artefact": "runs/pulsar_fit_trained.json"
+ },
+ {
+  "metric": "NIR agreement, readout current code",
+  "value": 1.0,
+  "unit": "fraction",
+  "artefact": "runs/nir_parity.json"
+ }
+]

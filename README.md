@@ -154,3 +154,13 @@ export NEUROAUDIO_DATA=../data/esc50
 ```
 
 Apache-2.0.
+
+## Public page
+
+```bash
+python tools/export_evidence.py            # read every number out of runs/
+python tools/serve_web.py --port 8000      # web/ plus /api/evidence
+```
+
+`web/index.html` prints the same measurements the tests check, and falls back to
+the bundled snapshot when no database is configured.

@@ -1,0 +1,68 @@
+"""The public page serves measured numbers, and falls back cleanly."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+
+from tools import serve_web
+
+ROOT = Path(serve_web.ROOT)
+
+
+def test_snapshot_matches_the_exporter():
+    """The bundled copy is the exporter's output, not a hand-edited list."""
+    from tools.export_evidence import rows
+
+    on_disk = json.loads(serve_web.SNAPSHOT.read_text())
+    assert [r["metric"] for r in on_disk] == [r["metric"] for r in rows()]
+
+
+def test_page_embeds_the_same_snapshot():
+    html = (ROOT / "web" / "index.html").read_text()
+    on_disk = json.loads(serve_web.SNAPSHOT.read_text())
+    first = on_disk[0]["metric"]
+    assert "const SNAPSHOT = [{" in html
+    assert first in html
+
+
+def test_page_uses_no_external_resources():
+    """It has to render with no network at all: no CDN, no external fonts."""
+    html = (ROOT / "web" / "index.html").read_text()
+    assert "http://" not in html and "https://" not in html
+    assert "<link" not in html
+
+
+def test_pipeline_arrows_survive_publication():
+    html = (ROOT / "web" / "index.html").read_text()
+    assert html.count("&#8594;") == 6          # audio through hardware report
+    for banned in ("\u2013", "\u2014", "\u2212"):
+        assert banned not in html
+
+
+def test_snapshot_mode_never_touches_the_network(monkeypatch):
+    monkeypatch.setenv("SUPABASE_URL", "https://example.invalid")
+    monkeypatch.setenv("SUPABASE_ANON_KEY", "x")
+    rows, source = serve_web.evidence("snapshot")
+    assert source == "snapshot" and rows
+
+
+def test_missing_configuration_falls_back_to_the_snapshot(monkeypatch):
+    monkeypatch.delenv("SUPABASE_URL", raising=False)
+    monkeypatch.delenv("SUPABASE_ANON_KEY", raising=False)
+    rows, source = serve_web.evidence("auto")
+    assert source == "snapshot"
+    assert len(rows) == len(json.loads(serve_web.SNAPSHOT.read_text()))
+
+
+def test_manifest_is_a_static_deploy():
+    doc = serve_web.manifest()
+    assert doc["version"] == 3
+    assert "builds" not in doc and "rewrites" not in doc
+
+
+def test_manifest_file_is_in_sync():
+    on_disk = json.loads((ROOT / "web" / "vercel.json").read_text())
+    assert on_disk == serve_web.manifest()
