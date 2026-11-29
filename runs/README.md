@@ -39,3 +39,11 @@ python tools/run_fold_experiments.py --data ../data/esc50 --out runs/folds_mc \
     --kinds snn --encoder multichannel --temporal-pooling last --epochs 40
 neuroaudio deploy runs/folds/snn_fold5 --device host --data ../data/esc50
 ```
+| `sparse_exec.json` | dense vs event-driven execution: parity, synaptic events, latency, break-even density |
+| `adaptive.json` | adaptive vs fixed encoding/budget/gating, plus the sliding-window arm |
+| `budget_sweep.json` | accuracy vs simulation-step budget (the controller's ceiling) |
+| `density_sweep.json` | accuracy vs encoder event density (the controller's safe range) |
+| `class_analysis.json` | per-class precision/recall/F1, confusions and confidence of errors |
+| `seeds.json` | three-seed validation of the coding configurations |
+| `baseline/` | frozen fold-1 reference checkpoint (gzipped) with config, split and SHA-256 |
+| `folds_mc_qat/` | the 5-fold sweep repeated with quantisation-aware fine-tuning |
