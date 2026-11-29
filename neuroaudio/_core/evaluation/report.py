@@ -109,15 +109,15 @@ def compare_markdown(reports: dict[str, dict]) -> str:
     def fmt(v, nd=3):
         if isinstance(v, float):
             if np.isnan(v):
-                return "—"
+                return "n/a"
             if abs(v) >= 1000:
                 return f"{v:,.0f}"
             return f"{v:.{nd}f}"
         return str(v)
 
     rows = [
-        ("Architecture", lambda r: g(r, "architecture", default="—")),
-        ("Encoder", lambda r: g(r, "encoder", default="—")),
+        ("Architecture", lambda r: g(r, "architecture", default="n/a")),
+        ("Encoder", lambda r: g(r, "encoder", default="n/a")),
         ("Parameters", lambda r: fmt(g(r, "footprint", "parameters"))),
         ("Weight footprint (MB)", lambda r: fmt(g(r, "footprint", "weight_mb"))),
         ("Test accuracy", lambda r: fmt(g(r, "classification", "accuracy"))),

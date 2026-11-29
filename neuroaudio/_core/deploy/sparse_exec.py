@@ -2,10 +2,10 @@
 
 The distinction this module exists to make explicit:
 
-* **Dense execution** — every synapse is touched at every timestep, whatever the
+* **Dense execution**, every synapse is touched at every timestep, whatever the
   spikes did. That is what a plain matmul does, and calling it "event-driven"
   because the *input* is binary is wrong.
-* **Event-driven execution** — for each timestep, gather the synapses whose
+* **Event-driven execution**, for each timestep, gather the synapses whose
   presynaptic neuron actually fired, accumulate only those, and skip the rest.
 
 `SparseEngine` implements the second. It keeps the same neuron dynamics as
@@ -16,8 +16,8 @@ pays for, so it is also the honest SynOps number to report.
 
 Two execution modes, deliberately separate:
 
-``dense_reference``   the shipped PyTorch model — the numerical ground truth
-``sparse``            this engine — same numbers, event-driven work
+``dense_reference``   the shipped PyTorch model, the numerical ground truth
+``sparse``            this engine, same numbers, event-driven work
 
 Both are timed on the same spikes, so the break-even spike density (where sparse
 bookkeeping stops paying for itself on a CPU) is measured, not asserted.
@@ -142,7 +142,7 @@ class SparseEngine:
                 events += n_events
                 # layer rule: the reset signal is taken from the incoming
                 # membrane (see neurons.LifLayer), not from the post-integration
-                # value — the two differ when a neuron crosses threshold twice
+                # value, the two differ when a neuron crosses threshold twice
                 reset = (mem[i] > thr).astype(np.float64)
                 mem[i] = beta * mem[i] + cur - reset * thr
                 spk = (mem[i] > thr).astype(np.float64)
@@ -204,7 +204,7 @@ class SparseEngine:
                       because it still uses contiguous matrix products.
 
         The engine picks ``gather`` when the batch's active fraction is below the
-        measured break-even and ``union`` above it — which is exactly the
+        measured break-even and ``union`` above it, which is exactly the
         trade-off a real deployment faces.
         """
         rows = w.shape[0]
