@@ -131,7 +131,9 @@ def train_fold(kind: str, fold: int, data_root: str, out_dir: Path, cfg: dict,
     # QAT holds the pre-quantised copy of every tensor in addition to the model,
     # so it runs with a smaller minibatch to stay inside a CPU-only memory budget
     qat_batch = 32 if int(cfg.get("qat_epochs", 0) or 0) > 0 else 64
-    train_cfg = replace(train_cfg, sparsity=SparsityConfig(penalty=float(cfg.get("sparsity_penalty", 0.0))))
+    train_cfg = replace(train_cfg,
+                        sparsity=SparsityConfig(penalty=float(cfg.get("sparsity_penalty", 0.0))),
+                        spike_dropout=float(cfg.get("spike_dropout", 0.0)))
     clf.history, clf.train_info = fitter(clf.model, train_t, y_train, val_t, y_val, train_cfg)
 
     qat_info = None
@@ -242,6 +244,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--qat-bits", type=int, default=8)
     ap.add_argument("--sparsity-penalty", type=float, default=0.0,
                     help="L1 spike-activity penalty during training")
+    ap.add_argument("--spike-dropout", type=float, default=0.0,
+                    help="input spike dropout rate, applied per minibatch (0 = off)")
     args = ap.parse_args(argv)
 
     out_dir = Path(args.out)
@@ -265,6 +269,7 @@ def main(argv: list[str] | None = None) -> int:
             cfg["qat_epochs"] = args.qat_epochs
             cfg["qat_bits"] = args.qat_bits
             cfg["sparsity_penalty"] = args.sparsity_penalty
+            cfg["spike_dropout"] = args.spike_dropout
         if args.epochs:
             cfg["epochs"] = args.epochs
             cfg["patience"] = args.epochs

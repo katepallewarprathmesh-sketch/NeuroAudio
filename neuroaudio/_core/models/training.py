@@ -42,6 +42,10 @@ class TrainConfig:
     deterministic: bool = False
     log_every: int = 1
     sparsity: SparsityConfig = field(default_factory=SparsityConfig)
+    # on-the-fly spike-train augmentation: independently re-drop spikes at this
+    # rate, so the encoder's receptive field never sees the same raster twice.
+    # A binary raster has no other low-variance axis to augment on the device.
+    spike_dropout: float = 0.0
 
     def as_dict(self) -> dict:
         out = asdict(self)
@@ -82,6 +86,17 @@ def _iter_batches(
     for start in range(0, n, batch_size):
         idx = order[start : start + batch_size]
         yield x[idx], y[idx]
+
+
+def _drop_spikes(x: torch.Tensor, rate: float, generator=None) -> torch.Tensor:
+    """Independently zero each input spike at ``rate`` with probability.
+
+    Applied per minibatch to the already-encoded raster, so it costs one
+    comparison and no re-encoding, and the model never sees the identical
+    spike train in two epochs.
+    """
+    keep = torch.rand(x.shape, generator=generator, device=x.device) >= rate
+    return x * keep.to(x.dtype)
 
 
 @torch.no_grad()
@@ -127,6 +142,8 @@ def _train(
         model.train()
         run_loss, run_correct, run_n = 0.0, 0, 0
         for xb, yb in _iter_batches(train_x, train_y, cfg.batch_size, True, gen):
+            if cfg.spike_dropout > 0:
+                xb = _drop_spikes(xb, cfg.spike_dropout, gen)
             opt.zero_grad(set_to_none=True)
             if shaped:
                 out = model(xb, return_output=True)
