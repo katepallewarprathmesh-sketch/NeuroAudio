@@ -2,6 +2,7 @@
 # ---- never touch source packages such as neuroaudio/_core/data) ----
 /data/
 /cache/
+/public/
 /runs/cache/
 /*.npz
 

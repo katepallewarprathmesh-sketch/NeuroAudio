@@ -57,12 +57,16 @@ def test_missing_configuration_falls_back_to_the_snapshot(monkeypatch):
     assert len(rows) == len(json.loads(serve_web.SNAPSHOT.read_text()))
 
 
-def test_manifest_is_a_static_deploy():
-    doc = serve_web.manifest()
-    assert doc["version"] == 3
-    assert "builds" not in doc and "rewrites" not in doc
+def test_local_server_stays_dependency_free():
+    """It has to run from a clean checkout with only the standard library."""
+    import inspect
+
+    src = inspect.getsource(serve_web)
+    for heavy in ("import torch", "import numpy", "import neuroaudio"):
+        assert heavy not in src
 
 
-def test_manifest_file_is_in_sync():
-    on_disk = json.loads((ROOT / "web" / "vercel.json").read_text())
-    assert on_disk == serve_web.manifest()
+def test_root_deploy_manifest_is_the_only_one():
+    """One manifest, at the root, so a nested file cannot silently win."""
+    assert (ROOT / "vercel.json").is_file()
+    assert not (ROOT / "web" / "vercel.json").exists()

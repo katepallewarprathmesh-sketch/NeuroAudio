@@ -15,8 +15,9 @@ decides whether the page is reading the database or the bundled copy. Write keys
 are never used here: the page only needs read access on a table with row level
 security and a select policy.
 
-The deploy manifest and ``vercel.json`` are written by ``--manifest`` so the
-static build has no build step and no framework to install.
+The deploy manifest lives in the repo root, not here: ``vercel.json`` runs
+``tools/build_site.py`` to produce a static ``public/`` tree. This server stays
+the local way to develop the page, because it can read the database live.
 """
 
 from __future__ import annotations
@@ -73,22 +74,6 @@ def evidence(requested: str = "auto") -> tuple[list[dict], str]:
     return snapshot(), "snapshot"
 
 
-def manifest() -> dict[str, Any]:
-    """Static deploy description: no build, one HTML file, one JSON snapshot."""
-    return {
-        "version": 3,
-        "public": False,
-        "cleanUrls": True,
-        "trailingSlash": False,
-        "headers": [
-            {"source": "/(.*)", "headers": [
-                {"key": "X-Content-Type-Options", "value": "nosniff"},
-                {"key": "Referrer-Policy", "value": "strict-origin-when-cross-origin"},
-            ]},
-        ],
-    }
-
-
 class Handler(BaseHTTPRequestHandler):
     server_version = "NeuroAudioWeb/1.0"
 
@@ -124,14 +109,7 @@ def main(argv: list[str] | None = None) -> int:
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--port", type=int, default=8000)
     ap.add_argument("--host", default="0.0.0.0")
-    ap.add_argument("--manifest", action="store_true",
-                    help="write web/vercel.json and exit")
     args = ap.parse_args(argv)
-
-    if args.manifest:
-        (WEB / "vercel.json").write_text(json.dumps(manifest(), indent=2) + "\n")
-        print("wrote web/vercel.json")
-        return 0
 
     srv = ThreadingHTTPServer((args.host, args.port), Handler)
     rows, source = evidence()
