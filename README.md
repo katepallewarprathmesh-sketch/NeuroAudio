@@ -78,6 +78,10 @@ print(clf.stream("clip.wav", window_s=2.0).aggregate_label(clf.classes))
 
 ## Adaptive inference
 
+Open the dashboard, drop your own recording on the panel, and every 2 s window is
+classified as it plays, with accuracy against ESC-50 labels filled in automatically
+when the file came from the dataset.
+
 ```bash
 neuroaudio adaptive runs/<run_dir> --audio clip.wav
 neuroaudio adaptive runs/<run_dir> --data ../data/esc50 \

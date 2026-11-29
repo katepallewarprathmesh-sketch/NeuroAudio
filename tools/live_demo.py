@@ -32,8 +32,11 @@ build step, and it renders identically offline.
 from __future__ import annotations
 
 import argparse
+import io
 import json
+import shutil
 import sys
+import tempfile
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -88,6 +91,20 @@ PAGE = """<!doctype html>
  .spikes{display:grid;gap:1px;grid-auto-rows:3px}
  .foot{color:var(--dim);font-size:12px;padding:0 22px 24px}
  .warn{padding:8px 12px;border-radius:8px;background:#2a2110;color:var(--warn);font-size:12px;margin:0 22px 12px;display:none}
+ .drop{border:2px dashed var(--line);border-radius:12px;padding:18px;text-align:center;color:var(--dim);
+       font-size:13px;transition:.15s;cursor:pointer;background:#101720}
+ .drop.hot{border-color:var(--accent);color:var(--fg);background:#1a120f}
+ .drop b{color:var(--fg);font-weight:600}
+ .drop small{display:block;margin-top:6px;font-size:11px;color:var(--dim)}
+ audio{width:100%;margin-top:12px;height:34px;filter:invert(.92) hue-rotate(180deg)}
+ .tk{display:grid;gap:6px;margin-top:10px}
+ .tk .row{display:grid;grid-template-columns:1fr 52px;gap:8px;align-items:center;font-size:12px}
+ .tk .track{height:6px;border-radius:3px;background:#1b2532;overflow:hidden}
+ .tk .track i{display:block;height:100%;background:linear-gradient(90deg,#5bc0eb,#3ddc97)}
+ .tk .pct{text-align:right;color:var(--dim);font-variant-numeric:tabular-nums}
+ .verdict{margin:10px 0 0;font-size:12.5px;line-height:1.6;color:var(--dim)}
+ .verdict b{color:var(--fg)}
+ .verdict .ok{color:var(--ok)} .verdict .no{color:var(--accent)}
 </style></head>
 <body>
 <header>
@@ -102,6 +119,15 @@ PAGE = """<!doctype html>
     <canvas id="wave" height="150"></canvas>
     <h2 style="margin-top:14px">Encoded spike raster (encoder output)</h2>
     <canvas id="raster" height="130"></canvas>
+
+    <h2 style="margin-top:16px">Check your own audio</h2>
+    <div class="drop" id="drop">
+      <b>Drop an audio file here</b> or click to choose
+      <small>wav, mp3, flac, ogg, m4a. Analysed in 2 s windows across the whole file.</small>
+      <input type="file" id="file" accept="audio/*" style="display:none">
+    </div>
+    <audio id="player" controls preload="none"></audio>
+    <p class="verdict" id="upload_note">Currently looping the built-in clip. Load your own audio to analyse it.</p>
   </section>
 
   <section class="card">
@@ -122,6 +148,12 @@ PAGE = """<!doctype html>
   </section>
 
   <section class="card">
+    <h2>Class evidence (top 4)</h2>
+    <div class="tk" id="topk"></div>
+    <p class="verdict" id="verdict">Waiting for windows.</p>
+  </section>
+
+  <section class="card">
     <h2>Computation</h2>
     <table>
       <tr><td>adaptive events / window</td><td id="a_ev">&middot;</td></tr>
@@ -137,7 +169,8 @@ PAGE = """<!doctype html>
   </section>
 </main>
 <p class="foot">Spiking network inference only · CPU · every number measured on this machine.
-Event savings compare synaptic events actually performed against the dense matrix-multiply bound.</p>
+Event savings compare synaptic events actually performed against the dense matrix-multiply bound.<br>
+Drop your own recording on the panel above and every window is classified as it plays.</p>
 <script>
 const $ = id => document.getElementById(id);
 let trend = [];
@@ -183,16 +216,67 @@ function drawTrend(){
   ctx.fillStyle = '#8b9bad'; ctx.font = `${11*devicePixelRatio}px ui-sans-serif`;
   ctx.fillText(`peak ${(max*100).toFixed(0)}% of dense bound`, 8*devicePixelRatio, 16*devicePixelRatio);
 }
+function drawTop(r){
+  const el = $('topk');
+  el.innerHTML = '';
+  (r||[]).forEach((c,i) => {
+    const row = document.createElement('div'); row.className = 'row';
+    row.innerHTML = `<div>${c.label}<div class="track"><i style="width:${Math.max(2,c.p*100).toFixed(1)}%"></i></div></div>
+                     <div class="pct">${(c.p*100).toFixed(0)}%</div>`;
+    el.appendChild(row);
+  });
+}
+function drawVerdict(v){
+  const el = $('verdict');
+  if (!v){ el.textContent = 'Waiting for a few windows.'; return; }
+  let html = `This session: <b>${v.dominant}</b> in ${(v.agree*100).toFixed(0)}% of the last ${v.windows ? Math.min(12,v.windows) : 0} windows`;
+  if (v.expected){
+    const ok = v.accuracy >= 0.5;
+    html += `.<br>Expected <b>${v.expected}</b> from the file name, agreed in ` +
+            `<span class="${ok?'ok':'no'}">${(v.accuracy*100).toFixed(0)}%</span> of ${v.windows} windows.`;
+  } else {
+    html += `. Mean event saving ${(v.mean_savings*100).toFixed(1)}% of the dense bound.`;
+  }
+  el.innerHTML = html;
+}
+function bindUpload(){
+  const drop = $('drop'), input = $('file'), note = $('upload_note');
+  drop.onclick = () => input.click();
+  ['dragenter','dragover'].forEach(e => drop.addEventListener(e, ev => {
+    ev.preventDefault(); drop.classList.add('hot'); }));
+  ['dragleave','drop'].forEach(e => drop.addEventListener(e, ev => {
+    ev.preventDefault(); drop.classList.remove('hot'); }));
+  drop.addEventListener('drop', ev => { const f = ev.dataTransfer.files[0]; if (f) send(f); });
+  input.onchange = () => { if (input.files[0]) send(input.files[0]); };
+
+  async function send(file){
+    note.textContent = 'Analysing ' + file.name + ' ...';
+    try{
+      const r = await fetch('upload', {method:'POST', headers:{'X-Filename': file.name}, body: file});
+      const j = await r.json();
+      if (!r.ok || j.error){ note.textContent = 'Could not analyse that file: ' + (j.error || r.status); return; }
+      note.innerHTML = `Now analysing <b>${j.source}</b> (${j.seconds} s). First window: <b>${j.label}</b> ` +
+                       `${(j.confidence*100).toFixed(0)}%.` + (j.expected ? ` Expected from filename: <b>${j.expected}</b>.` : '');
+      trend = [];
+      const player = $('player');
+      player.src = 'audio?t=' + Date.now();
+      player.load();
+      player.play().catch(()=>{});
+    }catch(e){ note.textContent = 'Upload failed: ' + e; }
+  }
+}
+bindUpload();
 async function tick(){
   try{
     const r = await fetch('state', {cache:'no-store'});
     const s = await r.json();
     if (s.error){ $('warn').style.display='block'; $('warn').textContent = s.error; return; }
     $('label').textContent = s.label;
-    $('conf').textContent = 'confidence ' + (s.confidence*100).toFixed(0) + '%';
+    $('conf').textContent = s.silent ? 'no signal in this window' : 'confidence ' + (s.confidence*100).toFixed(0) + '%';
     $('confbar').style.width = Math.min(100, s.confidence*100) + '%';
     const reason = $('reason');
-    reason.textContent = s.gated ? s.reason + ' · carried forward (0 events)' : s.reason;
+    reason.textContent = s.silent ? 'silence · zero events'
+        : (s.gated ? s.reason + ' · carried forward (0 events)' : s.reason);
     reason.className = 'pill ' + (s.reason === 'stable' || s.reason === 'confident' ? 'cool' : 'hot');
     $('nov').textContent = s.novelty.toFixed(3);
     $('steps').textContent = s.steps + ' steps';
@@ -208,6 +292,8 @@ async function tick(){
     $('src').textContent = 'source: ' + s.source;
     drawWave(s.waveform, s.event_marks);
     drawRaster(s.raster);
+    drawTop(s.top);
+    drawVerdict(s.verdict);
     trend.push(s.savings); if (trend.length > 120) trend.shift();
     drawTrend();
   }catch(e){}
@@ -233,6 +319,7 @@ class LiveEngine:
         self.pos = 0
         self.windows = 0
         self.loops = 0
+        self.expected: list[str] | None = None
         self.stats: list[dict] = []
         self.lock = threading.Lock()
         self._cache: dict | None = None
@@ -240,6 +327,19 @@ class LiveEngine:
         from neuroaudio.adaptive import AdaptivePipeline
 
         self.pipe = AdaptivePipeline(clf, cfg)
+
+    def set_audio(self, audio: np.ndarray, name: str, classes: list[str] | None = None) -> None:
+        """Switch the live source. Called when someone drops a file on the page."""
+        with self.lock:
+            self.audio = np.asarray(audio, dtype=np.float32).reshape(-1)
+            self.source_name = name
+            self.pos = 0
+            self.loops = 0
+            self.windows = 0
+            self.stats = []
+            self._cache = None
+            self._cache_pos = -1
+            self.expected = classes
 
     def _slice(self) -> np.ndarray:
         n = int(SR * WINDOW_S)
@@ -253,17 +353,52 @@ class LiveEngine:
             self.pos, self.loops = (self.pos + hop) % limit, self.loops + (self.pos + hop >= limit)
         return normalize_amplitude(y, self.pre_cfg)
 
+    SILENCE_RMS = 2e-3
+
     def step(self) -> dict:
         y = self._slice()
         if self._cache is not None and self._cache_pos == self.pos:
             return self._cache
+        rms = float(np.sqrt(np.mean(np.square(y))) if y.size else 0.0)
+        if rms < self.SILENCE_RMS:
+            # nothing to classify: say so instead of naming a class from a blank frame
+            self.silent = getattr(self, "silent", 0) + 1
+            state = {
+                "label": "silence",
+                "confidence": 0.0,
+                "novelty": 0.0,
+                "reason": "silence",
+                "steps": 0,
+                "events": 0,
+                "dense": 0,
+                "savings": 0.0,
+                "gated": True,
+                "firing_rate": 0.0,
+                "latency_ms": 0.0,
+                "fixed_events": 0,
+                "fixed_label": "silence",
+                "adaptive_accuracy": None,
+                "fixed_accuracy": None,
+                "windows": self.windows,
+                "source": self.source_name,
+                "silent": True,
+                "rms": round(rms, 6),
+                "waveform": _downsample_wave(y, 600),
+                "event_marks": [],
+                "raster": [[0.0] * 90 for _ in range(26)],
+                "top": [],
+                "verdict": _verdict(self.stats, self.expected),
+            }
+            self._cache, self._cache_pos = state, self.pos
+            return state
         feats = self.extractor.extract_waveform(y)
         window = self.pipe.predict_features(feats)
         fixed = self.pipe.fixed_case(feats)
         self.windows += 1
         self.stats.append({"savings": float(window.savings_vs_dense),
                            "adaptive": window.label, "fixed": fixed["label"],
-                           "events": int(window.synaptic_events)})
+                           "events": int(window.synaptic_events),
+                           "confidence": float(window.confidence)})
         spikes = self.pipe._encode(feats)
         raster = _downsample_raster(spikes[0], rows=26, cols=90)
         state = {
@@ -287,6 +422,10 @@ class LiveEngine:
             "waveform": _downsample_wave(y, 600),
             "event_marks": _event_marks(spikes[0], 600),
             "raster": raster,
+            "top": _top_k(window.probabilities, self.clf.classes, 4),
+            "verdict": _verdict(self.stats, self.expected),
+            "silent": False,
+            "rms": round(rms, 6),
         }
         self._cache, self._cache_pos = state, self.pos
         return state
@@ -326,6 +465,87 @@ def _event_marks(spikes: np.ndarray, n: int) -> list[int]:
     if idx.size > 40:
         idx = idx[np.linspace(0, idx.size - 1, 40).astype(int)]
     return [int(i * n / len(per_frame)) for i in idx]
+
+
+def _top_k(probs: np.ndarray, classes: list[str], k: int = 4) -> list[dict]:
+    p = np.asarray(probs, dtype=np.float64).reshape(-1)
+    order = np.argsort(p)[::-1][:k]
+    return [{"label": str(classes[i]), "p": round(float(p[i]), 4)} for i in order]
+
+
+def _verdict(stats: list[dict], expected: list[str] | None) -> dict | None:
+    """Summarise this session: current label, stability, and accuracy if the answer is known."""
+    if len(stats) < 3:
+        return None
+    recent = stats[-12:]
+    labels = [s_["adaptive"] for s_ in recent]
+    dominant = max(set(labels), key=labels.count)
+    out = {
+        "windows": len(stats),
+        "agree": round(labels.count(dominant) / len(labels), 3),
+        "dominant": dominant,
+        "mean_savings": round(float(np.mean([s_["savings"] for s_ in stats])), 4),
+    }
+    if expected:
+        truth = str(expected[0])
+        out["expected"] = truth
+        out["accuracy"] = round(float(np.mean([s_["adaptive"] == truth for s_ in stats])), 3)
+        hit = [i for i, s_ in enumerate(recent) if s_["adaptive"] == truth]
+        out["confidence_when_right"] = (
+            round(float(np.mean([recent[i]["confidence"] for i in hit])), 3) if hit else None
+        )
+    return out
+
+
+MAX_UPLOAD_BYTES = 40 * 1024 * 1024
+
+
+def _expected_classes(filename: str) -> list[str] | None:
+    """ESC-50 names end with their target id: <fold>-<clip>-<take>-<target>.wav.
+
+    3-114527-A-9.wav -> target 9 -> 'crow', which only ever applies to files that
+    came from this dataset; anything else is reported without a ground truth.
+    """
+    parts = Path(filename).stem.split("-")
+    if len(parts) != 4 or not parts[-1].isdigit():
+        return None
+    stem = parts[-1]
+    import csv
+
+    meta = Path(__file__).resolve().parents[1] / "runs" / "esc50_classes.csv"  # ESC-50 id -> class name
+    for cand in (meta, Path("runs/esc50_classes.csv")):
+        if cand.exists():
+            with cand.open() as fh:
+                for row in csv.reader(fh):
+                    if len(row) >= 2 and row[0].strip() == stem:
+                        return [row[1].strip()]
+    return None
+
+
+def _decode_upload(data: bytes, filename: str) -> tuple[np.ndarray, list[str] | None]:
+    """Any audio file the browser uploads -> mono 22 050 Hz, analysed in windows.
+
+    Kept whole rather than cut to the 5 s training length, so a 30 s recording is
+    explored over time instead of only its first five seconds.
+    """
+    from neuroaudio._core.audio.preprocessing import load_audio
+
+    if not data:
+        raise ValueError("empty upload")
+    suffix = Path(filename).suffix.lower() or ".wav"
+    tmpdir = Path(tempfile.mkdtemp(prefix="neuroaudio-upload-"))
+    try:
+        tmp = tmpdir / ("upload" + suffix)
+        tmp.write_bytes(data)
+        y = load_audio(tmp, PreprocessConfig())
+    finally:
+        shutil.rmtree(tmpdir, ignore_errors=True)
+    if y.size == 0:
+        raise ValueError("file decoded to zero samples")
+    peak = float(np.max(np.abs(y)))
+    if peak < 1e-6:
+        raise ValueError("file is silent")
+    return y.astype(np.float32), _expected_classes(filename)
 
 
 def _accuracy(stats: list[dict], key: str) -> float | None:
@@ -388,7 +608,72 @@ def main(argv: list[str] | None = None) -> int:
         def log_message(self, *a):  # keep the console readable
             return
 
+        def _json(self, payload: dict, code: int = 200):
+            body = json.dumps(payload).encode()
+            self.send_response(code)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_POST(self):
+            if not self.path.startswith("/upload"):
+                self._json({"error": "not found"}, 404)
+                return
+            try:
+                length = int(self.headers.get("Content-Length") or 0)
+            except ValueError:
+                length = 0
+            if length <= 0:
+                self._json({"error": "empty upload"}, 400)
+                return
+            if length > MAX_UPLOAD_BYTES:
+                self._json({"error": "file larger than 40 MB"}, 413)
+                return
+            raw = self.rfile.read(length)
+            name = self.headers.get("X-Filename") or "upload.wav"
+            name = Path(name).name or "upload.wav"
+            try:
+                audio, classes = _decode_upload(raw, name)
+            except Exception:  # noqa: BLE001
+                self._json({"error": f"{name} is not audio this can read "
+                                     f"(try wav, mp3, flac, ogg or m4a)"}, 400)
+                return
+            seconds = audio.size / SR
+            engine.set_audio(audio, name, classes)
+            first = engine.step()
+            for _ in range(12):                      # step past leading silence
+                if not first.get("silent"):
+                    break
+                engine._cache = None
+                first = engine.step()
+            engine._cache = None
+            engine._cache_pos = -1
+            self._json({"ok": True, "source": name, "seconds": round(seconds, 2),
+                        "expected": classes[0] if classes else None,
+                        "label": first["label"], "confidence": first["confidence"]})
+            print(f"[upload] {name}  {seconds:.1f} s  -> {first['label']}", flush=True)
+
         def do_GET(self):
+            if self.path.startswith("/audio"):
+                y = np.asarray(engine.audio, dtype=np.float32)
+                pcm = np.clip(y, -1.0, 1.0)
+                pcm = (pcm * 32767.0).astype("<i2").tobytes()
+                header = (b"RIFF" + (36 + len(pcm)).to_bytes(4, "little") + b"WAVEfmt "
+                          + (16).to_bytes(4, "little") + (1).to_bytes(2, "little")
+                          + (1).to_bytes(2, "little") + SR.to_bytes(4, "little")
+                          + (SR * 2).to_bytes(4, "little") + (2).to_bytes(2, "little")
+                          + (16).to_bytes(2, "little") + b"data"
+                          + len(pcm).to_bytes(4, "little"))
+                body = header + pcm
+                self.send_response(200)
+                self.send_header("Content-Type", "audio/wav")
+                self.send_header("Content-Length", str(len(body)))
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                self.wfile.write(body)
+                return
             if self.path.startswith("/state"):
                 with engine.lock:
                     state = engine.step()
