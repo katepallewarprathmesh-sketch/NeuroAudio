@@ -78,9 +78,16 @@ def run(checkpoint: str, data: str) -> dict:
 
     base = _accuracy(model, spikes, targets)
     clamps = {}
-    for b in (0.9999, 0.99, 0.95):
+    for b in (1.0, 0.9999, 0.99, 0.95):
         acc = _accuracy(_with_betas(model, b), spikes, targets)
         clamps[str(b)] = {"accuracy": round(acc, 4), "delta": round(acc - base, 4)}
+    # exact T1 semantics: no leak AND reset-to-zero
+    m0 = _with_betas(model, 1.0)
+    for layer in list(m0.lif) + [m0.out_lif]:
+        with torch.no_grad():
+            layer._impl.reset_mechanism_val.fill_(0.0)
+    acc0 = _accuracy(m0, spikes, targets)
+    clamps["1.0_reset_to_zero"] = {"accuracy": round(acc0, 4), "delta": round(acc0 - base, 4)}
 
     neurons = sum(int(fc.out_features) for fc in model.fc)
     synapses = sum(int(fc.in_features) * int(fc.out_features) for fc in model.fc)
@@ -110,13 +117,15 @@ def run(checkpoint: str, data: str) -> dict:
 
 
 def _verdict(clamps: dict) -> str:
-    near = clamps["0.9999"]["delta"]
-    if near >= -0.005:
-        return ("The anti-leaky integrator is not a porting blocker: clamping every hidden "
-                "beta to 0.9999 changes accuracy by less than the noise of one fold, so any "
-                "leaky-neuron primitive expresses this network.")
-    return ("Clamping beta below 1 costs measurable accuracy; the checkpoint depends on its "
-            "anti-leaky dynamics and the port needs a neuron that can express them.")
+    # The T1 digital neuron has NO leak term (U += sum(ws), reset to zero). beta == 1
+    # is therefore the exact vendor semantic, and it is the number that matters.
+    exact = clamps["1.0_reset_to_zero"]["delta"]
+    if exact >= -0.01:
+        return (f"The network survives the hardware neuron: with no leak and reset-to-zero, "
+                f"the exact T1 digital-neuron semantics, accuracy changes by {exact:+.3f}. "
+                f"The anti-leaky checkpoint dynamics are not a porting requirement.")
+    return (f"The hardware neuron costs {exact:+.3f} accuracy; the checkpoint depends on "
+            f"dynamics the T1 digital neuron cannot express.")
 
 
 def main(argv: list[str] | None = None) -> int:

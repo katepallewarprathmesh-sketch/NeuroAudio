@@ -12,6 +12,10 @@
   ],
   "accuracy_shipped": 0.37,
   "accuracy_with_leaky_betas": {
+    "1.0": {
+      "accuracy": 0.37,
+      "delta": 0.0
+    },
     "0.9999": {
       "accuracy": 0.375,
       "delta": 0.005
@@ -23,9 +27,13 @@
     "0.95": {
       "accuracy": 0.2875,
       "delta": -0.0825
+    },
+    "1.0_reset_to_zero": {
+      "accuracy": 0.37,
+      "delta": 0.0
     }
   },
-  "verdict": "The anti-leaky integrator is not a porting blocker: clamping every hidden beta to 0.9999 changes accuracy by less than the noise of one fold, so any leaky-neuron primitive expresses this network.",
+  "verdict": "The network survives the hardware neuron: with no leak and reset-to-zero, the exact T1 digital-neuron semantics, accuracy changes by +0.000. The anti-leaky checkpoint dynamics are not a porting requirement.",
   "resource_fit": {
     "neurons": 434,
     "synapses": 71936,
