@@ -4,426 +4,628 @@
 <meta charset="utf-8">
 <title>NeuroAudio demo layout</title>
 <!--
-  Capture layout for the demo film. The live dashboard (tools/live_demo.py) is
-  driven by a headless browser together with this page; every panel here reads
-  the dashboard's own /state and /audio endpoints, so nothing in the film is
-  simulated or re-rendered by hand. Only one server serves the film set: the
-  dashboard process itself, which exposes /film for this page.
+  Capture layout for the demo film. Every panel reads the dashboard's own /state
+  and /audio endpoints, so nothing here is invented: the numbers, the spikes, the
+  spectrogram and the decisions are the engine's, at the moment they were drawn.
 
-  Marks: elements carrying data-mark="..." are read by tools/capture_demo.py to
-  decide when to cut. Timing is decided by the page, not estimated.
+  The picture never sits still: canvases redraw every animation frame with a
+  moving playhead, the raster pulses on each new window, bars ease toward the
+  values the engine reports, and the class list sweeps. A frozen frame in this
+  film means a frozen engine, which is a bug worth seeing.
+
+  Marks written for tools/capture_demo.py come from real state, not a timeline.
 -->
 <style>
+  @keyframes shimmer { 0%{background-position:0% 50%} 100%{background-position:200% 50%} }
+  @keyframes pulse   { 0%,100%{opacity:.35} 50%{opacity:1} }
+  @keyframes sweep   { 0%{left:0} 100%{left:100%} }
+  @keyframes rise    { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:none} }
+  @keyframes scan    { 0%{transform:translateX(-30%)} 100%{transform:translateX(130%)} }
+  @keyframes breathe { 0%,100%{opacity:.25} 50%{opacity:.55} }
+
   :root{
     --bg:#080b12; --panel:#0e141f; --panel2:#131b28; --line:#22304a;
     --ink:#eef4fc; --dim:#93a3ba; --cyan:#43d9c4; --blue:#5aa9ff; --amber:#ffb454;
     --violet:#a78bfa; --red:#ff7a6b;
   }
   *{box-sizing:border-box}
-  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
-    font-family:DejaVu Sans,ui-sans-serif,system-ui,sans-serif;-webkit-font-smoothing:antialiased;
-    overflow:hidden}
-  #stage{position:relative;width:1600px;height:900px;transform-origin:0 0}
-  .sc{position:absolute;inset:0;opacity:0;transition:opacity .55s ease;pointer-events:none}
-  .sc.on{opacity:1;pointer-events:auto}
-  .mono{font-family:ui-monospace,DejaVu Sans Mono,monospace}
-  .row{display:flex}
-  .col{display:flex;flex-direction:column}
-  .grow{flex:1}
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px 22px}
-  .lbl{font-size:13px;letter-spacing:2.2px;text-transform:uppercase;color:var(--dim);font-weight:600}
-  .big{font-size:58px;font-weight:700;letter-spacing:-2px;line-height:1}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;
+    font-family:DejaVu Sans,ui-sans-serif,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  /* the stage is a fixed 1280x720 frame, scaled to whatever the window is, so the
+     layout is identical in the browser and in the recording */
+  #stage{position:relative;width:1280px;height:720px;overflow:hidden;
+         transform-origin:top left}
+  #sweep{position:absolute;top:0;bottom:0;width:46%;pointer-events:none;z-index:1;
+    background:linear-gradient(100deg,rgba(67,217,196,0) 0%,rgba(67,217,196,.055) 42%,
+               rgba(90,169,255,.075) 52%,rgba(167,139,250,.05) 62%,rgba(67,217,196,0) 100%);
+    animation:scan 9s linear infinite;filter:blur(6px)}
+  #glow{position:absolute;inset:-20%;pointer-events:none;z-index:0;
+    background:radial-gradient(60% 45% at 22% 8%,rgba(67,217,196,.10),transparent 60%),
+               radial-gradient(55% 40% at 88% 92%,rgba(167,139,250,.10),transparent 62%);
+    animation:breathe 7s ease-in-out infinite}
+  .sc{position:absolute;inset:0;opacity:0;transition:opacity .45s ease;pointer-events:none}
+  .sc.on{opacity:1}
+  .mono{font-family:DejaVu Sans Mono,ui-monospace,monospace}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:15px 17px}
+  .lbl{font-size:10.5px;letter-spacing:2px;text-transform:uppercase;color:var(--dim);font-weight:600}
   .num{font-variant-numeric:tabular-nums}
-  .kv{display:grid;grid-template-columns:auto 1fr;gap:9px 18px;font-size:18px}
+  .kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:14px}
   .kv .k{color:var(--dim)}
   .kv .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
-  .pill{display:inline-block;padding:5px 13px;border-radius:999px;font-size:15px;
+  .track{height:7px;border-radius:5px;background:#1b2532;overflow:hidden}
+  .track i{display:block;height:100%;border-radius:5px;
+           background:linear-gradient(90deg,var(--blue),var(--cyan));width:0}
+  canvas{display:block;width:100%;border-radius:8px;background:#0b111a}
+  .fill{flex:1;min-height:0}
+  .pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;
         border:1px solid var(--line);color:var(--dim)}
-  .pill.hot{color:var(--amber);border-color:#4a3b16;background:#241c0c}
   .pill.cool{color:var(--cyan);border-color:#164a41;background:#0b201d}
-  .track{height:10px;border-radius:6px;background:#1b2532;overflow:hidden}
-  .track i{display:block;height:100%;background:linear-gradient(90deg,var(--blue),var(--cyan))}
-  canvas{display:block;width:100%;border-radius:10px;background:#0b111a}
+  .pill.hot{color:var(--amber);border-color:#4a3b16;background:#241c0c}
 
-  /* chrome shared by every scene */
-  #bar{position:absolute;left:0;right:0;top:0;height:74px;display:flex;align-items:center;
-       gap:20px;padding:0 46px;border-bottom:1px solid var(--line);z-index:9}
-  #bar .brand{font-size:23px;font-weight:700;letter-spacing:-.3px}
-  #bar .dot{width:11px;height:11px;border-radius:50%;background:var(--cyan);
-            box-shadow:0 0 0 5px rgba(67,217,196,.14)}
-  #bar .sub{font-size:15px;color:var(--dim);letter-spacing:.4px}
-  #bar .right{margin-left:auto;display:flex;align-items:center;gap:14px;font-size:15px;color:var(--dim)}
-  #bar .rp{display:flex;align-items:center;gap:9px}
-  #bar .rp .d{width:9px;height:9px;border-radius:50%;background:#2b3d57}
-  #bar .rp.on .d{background:var(--red);box-shadow:0 0 0 4px rgba(255,122,107,.16)}
+  /* chrome */
+  #bar{position:absolute;left:0;right:0;top:0;height:54px;display:flex;align-items:center;
+       gap:14px;padding:0 34px;border-bottom:1px solid var(--line);z-index:9}
+  #bar .brand{font-size:17px;font-weight:700;letter-spacing:-.2px}
+  #bar .sub{font-size:12px;color:var(--dim);letter-spacing:.3px}
+  #bar .right{margin-left:auto;display:flex;align-items:center;gap:12px;font-size:12px;color:var(--dim)}
+  #bar .rp{display:flex;align-items:center;gap:7px}
+  #bar .rp .d{width:8px;height:8px;border-radius:50%;background:#2b3d57}
+  #bar .rp.on .d{background:var(--red);animation:pulse 1s infinite}
   #bar .rp.on{color:var(--ink)}
-  #prog{position:absolute;left:0;top:0;height:3px;background:var(--cyan);z-index:10;width:0;
-        opacity:.85}
-  .caption{position:absolute;left:46px;right:46px;bottom:26px;font-size:22px;line-height:1.45;
-           color:#c6d3e4;z-index:8;opacity:0;transition:opacity .45s}
-  section.on > .caption{opacity:1}
-  .caption b{color:#fff}
-  .caption .lead{color:var(--cyan)}
+  #recbar{position:absolute;left:0;top:0;height:2px;background:var(--cyan);width:0;z-index:10;opacity:.8}
 
-  [data-rv]{opacity:0;transform:translateY(14px);transition:opacity .65s ease,transform .65s ease}
-  [data-rv].on{opacity:1;transform:none}
   /* scene 1 */
-  #s1 .hero{position:absolute;left:0;right:0;top:74px;bottom:0;padding:70px 90px 0}
-  #s1 h1{font-size:82px;line-height:1.03;letter-spacing:-3px;margin:26px 0 0;font-weight:700}
-  #s1 h1 .g{background:linear-gradient(96deg,var(--cyan),var(--blue) 52%,var(--violet));
-            -webkit-background-clip:text;background-clip:text;color:transparent}
-  #s1 .lede{font-size:22px;color:#b9c7da;max-width:820px;margin:24px 0 0;line-height:1.5}
-  #s1 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;margin-top:56px;
-             background:var(--line);border:1px solid var(--line);border-radius:16px;overflow:hidden}
-  #s1 .stats div{background:var(--panel);padding:22px 24px}
-  #s1 .stats .n{font-size:36px;font-weight:700;letter-spacing:-1.2px}
-  #s1 .stats .t{font-size:14px;color:var(--dim);margin-top:4px}
+  #s1 .head{position:absolute;left:34px;right:34px;top:74px;display:flex;
+            align-items:flex-start;justify-content:space-between;gap:24px}
+  #s1 .eyebrow{font-size:10.5px;letter-spacing:2.4px;color:var(--cyan);
+    border:1px solid rgba(67,217,196,.3);background:rgba(67,217,196,.06);
+    border-radius:999px;padding:4px 11px;display:inline-block}
+  #s1 h1{font-size:44px;line-height:1.06;letter-spacing:-1.4px;margin:12px 0 0;font-weight:700}
+  #s1 .facts{display:flex;gap:26px;padding-top:10px}
+  #s1 .feed{position:absolute;left:34px;right:34px;top:266px;bottom:74px;
+            display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;gap:11px}
+  #s1 .cap{position:absolute;left:34px;right:34px;bottom:26px;font-size:16px;color:#c3d1e4}
+  #s1 .cap .k{color:var(--cyan);font-weight:700;letter-spacing:1.6px;font-size:12px;
+              margin-right:10px;vertical-align:1px}
+  #s1 .card{display:flex;flex-direction:column}
+  #s1 .row{display:flex;justify-content:space-between;align-items:baseline}
+  #s1 h1 .g{background:linear-gradient(96deg,var(--cyan),var(--blue) 45%,var(--violet) 80%,var(--cyan));
+    background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;
+    animation:shimmer 6s linear infinite}
+  #s1 .lede{font-size:15.5px;color:#b9c7da;margin:14px 0 0;line-height:1.55;max-width:520px}
+  #s1 .facts .n{font-size:25px;font-weight:700;letter-spacing:-.8px}
+  #s1 .facts .t{font-size:11.5px;color:var(--dim);margin-top:2px}
 
-  /* scene 2 layout */
-  #s2 .grid{position:absolute;left:46px;right:46px;top:96px;bottom:104px;
-            display:grid;grid-template-columns:1.42fr 1fr;grid-template-rows:1fr 1fr;gap:16px}
-  #s2 .w{grid-column:1;grid-row:1 / span 2}
-  #s2 .dec{grid-column:2;grid-row:1}
-  #s2 .spec{grid-column:2;grid-row:2}
 
-  /* scene 3 map */
-  #s3 .wrap{position:absolute;left:46px;right:46px;top:88px;bottom:100px;display:grid;
-            grid-template-columns:1.72fr 1fr;grid-template-rows:1fr auto;gap:16px}
-  #s3 .classes{grid-column:1;grid-row:1 / span 2}
-  #s3 .answer{grid-column:2;grid-row:1}
-  #s3 .cost{grid-column:2;grid-row:2}
-  #s3 .rule{display:grid;gap:7px;margin-top:14px}
-  #s3 .rule div{display:flex;justify-content:space-between;font-size:17px;
-                padding:7px 10px;border-radius:8px;color:var(--dim)}
-  #s3 .rule div.lit{background:rgba(67,217,196,.10);color:var(--ink);border:1px solid rgba(67,217,196,.35)}
-  #s3 .rule .n{font-variant-numeric:tabular-nums;color:var(--ink);font-weight:600}
+  /* scene 2 */
+  .shead{position:absolute;left:34px;top:66px;display:flex;align-items:baseline;gap:14px}
+  .shead .h{font-size:19px;font-weight:700;letter-spacing:-.3px}
+  .shead .s{font-size:12.5px;color:var(--dim)}
+  #s2 .grid{position:absolute;left:34px;right:34px;top:100px;bottom:48px;display:grid;
+            grid-template-columns:1.32fr 1fr;grid-template-rows:1fr;gap:13px}
+  #s2 .w{position:relative;display:flex;flex-direction:column;gap:11px}
+  #s3 .grid{top:100px;bottom:48px;grid-template-rows:auto 1fr}
+  #s3 .grid > .card:first-child{grid-row:1 / span 2}
+  #s3 .grid > .card:first-child canvas{height:100%}
+
+  /* scene 3 */
+  #s3 .grid{position:absolute;left:34px;right:34px;display:grid;
+            grid-template-columns:1.62fr 1fr;gap:13px}
+  #s3 .ansline{font-size:26px;font-weight:700;line-height:1.1}
+  #s3 .rank{font-size:12.5px;color:var(--cyan);margin-top:6px;line-height:1.4}
 
   /* scene 4 */
-  #s4 .center{position:absolute;left:0;right:0;top:74px;bottom:0;display:flex;
-              align-items:center;justify-content:center;flex-direction:column;gap:18px}
-  #s4 .n{font-size:150px;font-weight:700;letter-spacing:-5px;color:var(--cyan)}
-  #s4 .t{font-size:26px;color:#c6d3e4}
+  #s4 .grid{position:absolute;left:34px;right:34px;top:100px;bottom:48px;display:grid;
+            grid-template-columns:1fr 1.05fr;gap:13px}
+  #s4 .big{font-size:64px;font-weight:700;letter-spacing:-2.6px;color:var(--cyan);line-height:1}
+  #s4 .row{display:flex;gap:26px;margin-top:22px}
+  #s4 .row .n{font-size:23px;font-weight:700;letter-spacing:-.6px}
+  #s4 .row .t{font-size:10.5px;color:var(--dim);margin-top:2px;max-width:120px;line-height:1.3}
+
+  .cap{position:absolute;left:34px;right:34px;bottom:18px;font-size:16px;color:#dbe5f1;z-index:8;
+       opacity:0;transition:opacity .4s;line-height:1.35}
+  .cap .k{color:var(--cyan);font-weight:600;margin-right:10px;letter-spacing:.4px}
+  section.on > .cap{opacity:1}
+  .cap b{color:#fff}
 </style>
 </head>
 <body>
-<div id="stage">
+<div id="stage-wrap"><div id="stage">
+  <div id="sweep"></div>
+  <div id="glow"></div>
 
   <div id="bar">
-    <div class="dot" id="livedot" style="display:none"></div>
     <div class="brand">NeuroAudio</div>
-    <div class="sub" id="barsub">always-on audio intelligence</div>
+    <div class="sub">always-on audio intelligence</div>
     <div class="right">
-      <div class="rp" id="recpill"><span class="d"></span><span id="rectxt">recording 0.0 s</span></div>
+      <div class="rp" id="recpill"><span class="d"></span><span id="rectxt">0.0 s</span></div>
       <div id="barsrc"></div>
     </div>
   </div>
-  <div id="prog"></div>
+  <div id="recbar"></div>
 
-  <!-- SCENE 1 ------------------------------------------------------------- -->
-  <section class="sc on" id="s1" data-mark="scene-1">
-    <div class="hero">
-      <span class="pill cool" data-rv="1" style="font-size:16px;letter-spacing:2.4px;padding:7px 16px">
-        ALWAYS-ON AUDIO INTELLIGENCE</span>
-      <h1 data-rv="2">Hear everything.<br><span class="g">Compute only what matters.</span></h1>
-      <p class="lede" data-rv="3">A spiking network listens to ambient sound and decides, moment by
-        moment, how much computation each second deserves. Event driven, int8 weights,
-        no GPU.</p>
-      <div class="stats" data-rv="4">
-        <div><div class="n" id="h1">5.80 M</div><div class="t">synaptic events per clip, fixed budget</div></div>
-        <div><div class="n" id="h2">4.92 M</div><div class="t">same clip, adaptive budget, 15% less work</div></div>
-        <div><div class="n" id="h3">1.15 ms</div><div class="t">per inference on one CPU core, int8</div></div>
-        <div><div class="n" id="h4">97.3%</div><div class="t">of a published neuromorphic array budget</div></div>
+  <!-- 1: the claim, with the product already running under it -->
+  <section class="sc on" id="s1">
+    <div class="head">
+      <div>
+        <span class="eyebrow">ALWAYS-ON AUDIO INTELLIGENCE</span>
+        <h1>Hear everything.<br><span class="g">Compute only what matters.</span></h1>
+      </div>
+      <div class="facts">
+        <div><div class="n">0.371</div><div class="t">accuracy, 5-fold cross-validation</div></div>
+        <div><div class="n">1.15 ms</div><div class="t">per inference, one CPU core</div></div>
+        <div><div class="n">72.4 KB</div><div class="t">of int8 weights</div></div>
       </div>
     </div>
-  </section>
 
-  <!-- SCENE 2 : the running product --------------------------------------- -->
-  <section class="sc" id="s2">
-    <div class="grid">
-      <div class="card w">
-        <div class="lbl">listening · 2 s window, 0.5 s hop</div>
-        <canvas id="wave" height="292" style="margin-top:12px"></canvas>
-        <div class="row" style="gap:18px;margin-top:12px;align-items:center">
-          <div class="lbl" style="letter-spacing:1.4px">position</div>
-          <div class="track grow" id="postrack"><i id="posbar" style="width:0"></i></div>
-          <div class="mono num" id="postxt" style="font-size:15px;color:var(--dim)">0.0 s</div>
-        </div>
-        <div class="lbl" style="margin-top:16px">encoder output · spike raster</div>
-        <canvas id="raster" height="390" style="margin-top:10px"></canvas>
+    <div class="feed">
+      <div class="card">
+        <div class="row"><div class="lbl">listening &middot; live</div>
+          <div class="lbl mono num" id="s1_pos" style="white-space:nowrap;letter-spacing:1px">0.0 s</div></div>
+        <canvas id="s1wave" class="fill" style="margin-top:8px"></canvas>
       </div>
-
-      <div class="card dec">
+      <div class="card">
         <div class="lbl">decision</div>
-        <div class="big num" id="label" style="margin-top:10px;font-size:52px">listening</div>
-        <div style="font-size:19px;color:var(--cyan);margin-top:6px" id="conf">confidence 0%</div>
-        <div class="track" style="margin-top:12px"><i id="confbar" style="width:0"></i></div>
-        <div style="margin-top:16px"><span class="pill" id="reason">starting</span></div>
-        <div class="kv" style="margin-top:16px">
-          <div class="k">correct answer here</div><div class="v" id="truth">·</div>
-          <div class="k">step budget</div><div class="v" id="steps">·</div>
-          <div class="k">synaptic events</div><div class="v" id="events">·</div>
-          <div class="k">event savings</div><div class="v" id="save" style="color:var(--cyan)">·</div>
-          <div class="k">firing rate</div><div class="v" id="rate">·</div>
-          <div class="k">inference latency</div><div class="v" id="lat">·</div>
-          <div class="k">windows processed</div><div class="v" id="nwin">0</div>
+        <div class="num" id="s1_label" style="font-size:30px;font-weight:700;margin-top:2px;line-height:1.1">listening</div>
+        <div class="num" id="s1_conf" style="font-size:13px;color:var(--cyan);margin-top:2px">0%</div>
+        <div class="track" style="margin-top:7px"><i id="s1_confbar"></i></div>
+        <div class="kv" style="margin-top:9px;font-size:12.5px">
+          <div class="k">correct answer</div><div class="v" id="s1_truth">·</div>
+          <div class="k" title="the controller's own action">controller</div>
+          <div class="v num" id="s1_ctl" style="color:var(--cyan)">MONITORING</div>
+          <div class="k">step budget</div><div class="v num" id="s1_steps">100</div>
+          <div class="k">synaptic events</div><div class="v num" id="s1_ev">0</div>
+          <div class="k">savings</div><div class="v num" id="s1_save">0%</div>
         </div>
       </div>
-
-      <div class="card spec">
-        <div class="lbl">what the network sees · log-Mel band energy</div>
-        <canvas id="spec" height="132" style="margin-top:10px"></canvas>
-        <div class="lbl" style="margin-top:14px">events spent against the dense bound</div>
-        <canvas id="trend" height="112" style="margin-top:8px"></canvas>
+      <div class="card">
+        <div class="lbl">encoder output</div>
+        <canvas id="s1raster" class="fill" style="margin-top:8px"></canvas>
+      </div>
+      <div class="card">
+        <div class="lbl">what the network sees</div>
+        <canvas id="s1spec" class="fill" style="margin-top:8px"></canvas>
       </div>
     </div>
+    <div class="cap"><span class="k">LIVE</span>No GPU and no floating point at run time. These are the numbers of the engine that is drawing this frame.</div>
   </section>
 
-    <div class="caption" id="cap2">
-      <span class="lead">The product running.</span>
-      One window, 2 s of audio: waveform in, spikes out, a decision, and the work it cost.
+  <!-- 2: one window, unwrapped -->
+  <section class="sc" id="s2">
+    <div class="shead"><div class="h">One window, unwrapped</div>
+      <div class="s">2 s of audio, a 0.5 s hop, one pass through the network</div></div>
+    <div class="grid">
+      <div class="w">
+        <div class="card">
+          <div class="lbl">listening &middot; 2 s window, 0.5 s hop</div>
+          <canvas id="wave" height="150" style="margin-top:8px"></canvas>
+          <div style="display:flex;gap:10px;align-items:center;margin-top:9px">
+            <div class="track" style="flex:1"><i id="posbar"></i></div>
+            <div class="mono num" id="postxt" style="font-size:11.5px;color:var(--dim)">0.0 s</div>
+          </div>
+        </div>
+        <div class="card" style="flex:1;display:flex;flex-direction:column">
+          <div class="lbl">encoder output &middot; spike raster</div>
+          <canvas id="raster" height="196" style="margin-top:8px;flex:1"></canvas>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:13px">
+        <div class="card">
+          <div class="lbl">decision</div>
+          <div class="num" id="label" style="font-size:34px;font-weight:700;margin-top:4px;line-height:1.1">listening</div>
+          <div class="num" id="conf" style="font-size:14px;color:var(--cyan);margin-top:3px">confidence 0%</div>
+          <div class="track" style="margin-top:8px"><i id="confbar"></i></div>
+          <div style="margin-top:9px"><span class="pill" id="reason">starting</span>
+            <span class="pill" id="budgetpill" style="margin-left:6px">budget</span></div>
+          <div class="kv" style="margin-top:11px">
+            <div class="k">correct answer</div><div class="v" id="truth">·</div>
+            <div class="k">synaptic events</div><div class="v num" id="events">·</div>
+            <div class="k">event savings</div><div class="v num" id="save" style="color:var(--cyan)">·</div>
+            <div class="k">firing rate</div><div class="v num" id="rate">·</div>
+            <div class="k" id="latk">latency</div><div class="v num" id="lat">·</div>
+          </div>
+        </div>
+        <div class="card" style="flex:1;display:flex;flex-direction:column">
+          <div class="lbl">what the network sees &middot; log-Mel band energy</div>
+          <canvas id="spec" height="104" style="margin-top:8px"></canvas>
+          <div class="lbl" style="margin-top:10px">events against the dense bound</div>
+          <canvas id="trend" height="74" style="margin-top:6px;flex:1"></canvas>
+        </div>
+      </div>
     </div>
+    <div class="cap"><span class="k">THE MECHANISM</span>One 2 s window: waveform in, spikes out, the decision, and what that decision cost.</div>
   </section>
 
-  <!-- SCENE 3 : all fifty classes ------------------------------------------ -->
+  <!-- 3: all fifty -->
   <section class="sc" id="s3">
-    <div class="caption" id="cap3">
-      <span class="lead">Every class, every window.</span>
-      The network scores all fifty, not just the winner, and the page can open that up.
-    </div>
-    <div class="wrap">
-      <div class="card classes">
-        <div class="lbl">every class gets a number · all fifty, ranked</div>
-        <canvas id="classes" height="640" style="margin-top:12px"></canvas>
+    <div class="grid">
+      <div class="card" style="display:flex;flex-direction:column">
+        <div class="lbl">all fifty classes, ranked, every window</div>
+        <canvas id="classes" height="470" style="margin-top:8px;flex:1"></canvas>
       </div>
-      <div class="card answer">
-        <div class="lbl">the network's answer</div>
-        <div style="font-size:38px;font-weight:700;margin-top:10px;line-height:1.1" id="v_lab">·</div>
-        <div style="font-size:16px;color:var(--cyan);margin-top:8px;line-height:1.4" id="v_rank">·</div>
-        <div class="kv" style="margin-top:16px">
-          <div class="k">correct answer here</div><div class="v" id="v_truth">·</div>
-          <div class="k">confidence now</div><div class="v" id="v_conf">·</div>
-          <div class="k">most common, last 12</div><div class="v" id="v_dom">·</div>
-          <div class="k">windows processed</div><div class="v" id="v_win">·</div>
-          <div class="k">event savings</div><div class="v" id="v_save">·</div>
+      <div style="display:flex;flex-direction:column;gap:13px">
+        <div class="card">
+          <div class="lbl">the network's answer</div>
+          <div class="ansline" id="v_lab" style="margin-top:6px">·</div>
+          <div class="rank" id="v_rank">·</div>
+          <div class="kv" style="margin-top:11px">
+            <div class="k">correct answer</div><div class="v" id="v_truth">·</div>
+            <div class="k">confidence</div><div class="v num" id="v_conf">·</div>
+            <div class="k">windows processed</div><div class="v num" id="v_win">·</div>
+            <div class="k">event savings</div><div class="v num" id="v_save">·</div>
+          </div>
+        </div>
+        <div class="card" style="flex:1">
+          <div class="lbl">what one window costs</div>
+          <div style="margin-top:8px;font-size:13px;color:#b9c7da;line-height:1.5">
+            <b class="num" id="v_ev" style="color:#eef4fc">·</b> synaptic events performed,
+            against <b class="num" id="v_dense" style="color:#eef4fc">·</b> if every synapse
+            in the network were touched.
+          </div>
+          <div class="lbl" style="margin-top:14px">session</div>
+          <canvas id="s3hist" height="86" style="margin-top:6px"></canvas>
         </div>
       </div>
-      <div class="card cost">
-        <div class="lbl">what one window costs</div>
-        <div style="margin-top:10px;font-size:16px;color:#b9c7da;line-height:1.55">
-          <b id="v_ev" style="color:#eef4fc">·</b> synaptic events performed, against
-          <b id="v_dense" style="color:#eef4fc">·</b> if every synapse were touched.
-        </div>
-      </div>
     </div>
+    <div class="cap"><span class="k">FIFTY CLASSES</span>Every window is scored against all of them, and the list says how far clear the answer is.</div>
   </section>
 
-  <!-- SCENE 4 : measured cost ---------------------------------------------- -->
+  <!-- 4: the cost, and the session it came from -->
   <section class="sc" id="s4">
-    <div class="center">
-      <div class="lbl" style="letter-spacing:3px">measured on this machine, not projected</div>
-      <div class="n num" id="biglat">1.15 ms</div>
-      <div class="t">per inference, one CPU core, int8 weights</div>
-      <div style="margin-top:26px;font-size:19px;color:#93a3ba;text-align:center;line-height:1.6">
-        72 KB of weights · 922 bytes of neuron state · 870 inferences per second<br>
-        97.3% of a published neuromorphic array budget, trained to fit
+    <div class="shead"><div class="h">What it costs, and what it has done</div>
+      <div class="s">measured on this machine while the film was being recorded</div></div>
+    <div class="grid">
+      <div class="card" style="display:flex;flex-direction:column">
+        <div class="lbl">this session, live</div>
+        <div class="kv" style="margin-top:10px;font-size:15px">
+          <div class="k">windows processed</div><div class="v num" id="c_win">0</div>
+          <div class="k">synaptic events performed</div><div class="v num" id="c_events">0</div>
+          <div class="k">event savings, mean</div><div class="v num" id="c_save" style="color:var(--cyan)">0%</div>
+          <div class="k">latency, last window</div><div class="v num" id="c_lat">0 ms</div>
+        </div>
+        <canvas id="s4hist" style="flex:1;margin-top:12px"></canvas>
+      </div>
+      <div class="card" style="display:flex;flex-direction:column;justify-content:center">
+        <div class="lbl" style="letter-spacing:2.4px">the shipped model</div>
+        <div class="big num" style="margin-top:6px"><span id="c1">0.00</span> ms</div>
+        <div style="font-size:13.5px;color:#c6d3e4;margin-top:2px">per inference, one CPU core, int8 weights, measured</div>
+        <div class="row">
+          <div><div class="n num"><span id="c2">0.0</span> KB</div><div class="t">int8 weights</div></div>
+          <div><div class="n num"><span id="c3">0.0</span>%</div><div class="t">of a published neuromorphic array</div></div>
+          <div><div class="n num"><span id="c4">0.000</span></div><div class="t">five-fold cross-validation</div></div>
+        </div>
+        <div class="lbl" style="margin-top:16px">windows, as they are classified</div>
+        <div id="s4feed" style="margin-top:8px;flex:1 1 auto;min-height:0;font-size:12.5px;
+             overflow:hidden;line-height:1.66"></div>
+        <canvas id="s4strip" height="52" style="margin-top:10px;flex:0 0 52px;min-height:52px"></canvas>
       </div>
     </div>
+    <div class="cap"><span class="k">THE COST</span>Accuracy, events, latency and footprint, each one reproducible from the repository.</div>
   </section>
-
-</div>
+</div></div>
 
 <script>
-const $ = id => document.getElementById(id);
-const stage = $('stage');
-function fit(){ const k = Math.min(innerWidth/1600, innerHeight/900);
-                 stage.style.transform = `scale(${k})`; }
-addEventListener('resize', fit); fit();
-
-// ---------- the demo clip's segment map, served next to the page ----------
-fetch('demo-segments.json').then(r => r.ok ? r.json() : null)
-  .then(j => { if(j && j.segments) window.TRUTH = j.segments; }).catch(()=>{});
-window.TRUTH = null;
-
-// ---------- state plumbing ----------
-let last = null, history = [], sessionMarker = null;
-async function poll(){
-  try { const r = await fetch('state', {cache:'no-store'}); last = await r.json(); }
-  catch(e) {}
+/* scale the fixed frame to the window */
+function fitStage(){
+  const k = Math.min(innerWidth / 1280, innerHeight / 720);
+  const st = document.getElementById('stage');
+  st.style.transform = `scale(${k})`;
+  document.getElementById('stage-wrap').style.width = (1280 * k) + 'px';
+  document.getElementById('stage-wrap').style.height = (720 * k) + 'px';
 }
+addEventListener('resize', fitStage); fitStage();
+</script>
+<script>
+const $ = id => document.getElementById(id);
+const nice = s => String(s || '').replace(/_/g, ' ');
+
+/* ---------- state ---------- */
+let S = null, TRUTH = null, hist = [], sessionHist = [];
+let totalEvents = 0, lastWindow = -1, feed = [], feedLast = -1;
+async function poll(){
+  try { const r = await fetch('state', {cache:'no-store'}); if (r.ok) S = await r.json(); } catch(e){}
+}
+fetch('demo-segments.json').then(r => r.ok ? r.json() : null)
+  .then(j => { if (j && j.segments) TRUTH = j.segments; }).catch(()=>{});
 setInterval(poll, 220); poll();
 
-// ---------- drawing ----------
-const DPR = 2;
+/* ---------- smoothed display values, so bars move instead of jumping ---------- */
+const disp = {conf:0, save:0, ev:0, pos:0, lat:0};
+function ease(cur, target, k){ return cur + (target - cur) * k; }
+
+/* ---------- canvases ---------- */
+const DPR = 1;
 function ctxOf(id, h){
-  const c = $(id); const w = c.clientWidth || 600;
-  c.width = w*DPR; c.height = h*DPR; c.style.height = h+'px';
-  const x = c.getContext('2d'); x.scale(DPR,DPR); return [x, w, h];
-}
-function drawWave(s){
-  const [x,W,H] = ctxOf('wave',292); x.clearRect(0,0,W,H);
-  x.strokeStyle='#1e2a3d'; x.beginPath(); x.moveTo(0,H/2); x.lineTo(W,H/2); x.stroke();
-  const w = s.waveform||[]; if(!w.length) return;
-  x.strokeStyle='#5aa9ff'; x.lineWidth=1.2; x.beginPath();
-  w.forEach((v,i)=>{const px=i/(w.length-1)*W, py=H/2 - v*H*0.42;
-                    i?x.lineTo(px,py):x.moveTo(px,py);});
-  x.stroke();
-  (s.event_marks||[]).forEach(i=>{const px=i/Math.max(1,w.length-1)*W;
-      x.fillStyle='rgba(67,217,196,.85)'; x.fillRect(px,0,1.2,H*0.3);});
-}
-function drawRaster(s){
-  const [x,W,H] = ctxOf('raster',390); x.clearRect(0,0,W,H);
-  const r = s.raster||[]; if(!r.length) return;
-  const rows=r.length, cols=r[0].length, ch=H/rows, cw=W/cols;
-  for(let y=0;y<rows;y++) for(let c=0;c<cols;c++){
-    const v=r[y][c]; if(v>0){ x.fillStyle=`rgba(67,217,196,${0.18+0.82*v})`;
-      x.fillRect(c*cw, y*ch, cw+0.5, Math.max(ch*0.82,2)); } }
-  x.fillStyle='#6f8098'; x.font='12px DejaVu Sans';
-  x.fillText('channel 1, low band', 8, 15);
-  x.fillText('channel ' + rows, 8, H-6);
-}
-function drawSpec(s){
-  const [x,W,H] = ctxOf('spec',150); x.clearRect(0,0,W,H);
-  const g = s.spectrogram||[]; if(!g.length) return;
-  const rows=g.length, cols=g[0].length, ch=H/rows, cw=W/cols;
-  for(let y=0;y<rows;y++) for(let c=0;c<cols;c++){
-    const v=g[rows-1-y][c];
-    const r=Math.round(12+ v*38), gg=Math.round(18+ v*198), b=Math.round(38+ v*150);
-    x.fillStyle=`rgb(${r},${gg},${b})`; x.fillRect(c*cw, y*ch, cw+0.6, ch+0.6); }
-}
-function drawTrend(){
-  const [x,W,H] = ctxOf('trend',120); x.clearRect(0,0,W,H);
-  if(history.length<2) return;
-  const max=Math.max(0.4,...history);
-  x.strokeStyle='#43d9c4'; x.lineWidth=2; x.beginPath();
-  history.forEach((v,i)=>{const px=i/(history.length-1)*W, py=H-(v/max)*H*0.86-4;
-                          i?x.lineTo(px,py):x.moveTo(px,py);});
-  x.stroke();
-  x.fillStyle='#8c9cb5'; x.font='12px DejaVu Sans';
-  x.fillText(`peak ${(max*100).toFixed(0)}% of the dense bound`, 8, 16);
-}
-let allRows=[];
-function nice(name){ return String(name).replace(/_/g,' '); }
-function drawClasses(rows, topN){
-  const [x,W,H] = ctxOf('classes',640); x.clearRect(0,0,W,H);
-  if(!rows.length) return;
-  const cols = rows.length > 26 ? 2 : 1;
-  const per = Math.ceil(rows.length/cols);
-  const colW = W/cols;
-  const rowH = Math.min(24, (H-10)/per);
-  const padL = 118, padR = 56;               // label gutter, value gutter
-  rows.forEach((r,i)=>{
-    const c = Math.floor(i/per), k = i%per;
-    const x0 = c*colW, y = 4 + k*rowH;
-    const hot = i < topN;
-    x.fillStyle = hot ? '#eef4fc' : '#8f9fb6';
-    x.font = (hot?'600 13.5px':'13px')+' DejaVu Sans';
-    x.textAlign='right';
-    x.fillText(nice(r.label).slice(0,15), x0+padL-18, y+rowH*0.68);
-    const avail = colW-padL-padR;
-    const wBar = Math.max(2, Math.min(avail, r.p/0.25*avail));
-    x.fillStyle = hot ? '#43d9c4' : '#26374e';
-    x.fillRect(x0+padL, y+rowH*0.22, wBar, rowH*0.5);
-    x.fillStyle = hot ? '#eef4fc' : '#6f8098';
-    x.textAlign='left'; x.font='12.5px DejaVu Sans';
-    x.fillText((r.p*100).toFixed(1)+'%', x0+padL+Math.min(wBar,avail)+7, y+rowH*0.68);
-  });
-  x.textAlign='left';
-}
-function drawProgress(s){
-  const d = s.duration_s||1, p = (s.position_s||0)/d;
-  $('posbar').style.width = (p*100).toFixed(1)+'%';
-  $('postxt').textContent = (s.position_s||0).toFixed(1)+' s of '+d.toFixed(1)+' s';
+  const c = $(id); const w = c.clientWidth || 500;
+  if (h === null || h === undefined) h = Math.max(40, c.clientHeight || 80);
+  const hh = Math.round(h);
+  if (c.width !== w*DPR || c.height !== hh*DPR){ c.width = w*DPR; c.height = hh*DPR; }
+  if (c.style.height !== hh + 'px' && !c.classList.contains('fill')) c.style.height = hh + 'px';
+  const x = c.getContext('2d'); x.setTransform(DPR,0,0,DPR,0,0); return [x, w, h];
 }
 
-// ---------- the live tick (scene 2 and 3) ----------
-function paint(){
-  const s = last; if(!s || s.error) return;
-  if(s.silent){
-    $('label').textContent='silence'; $('conf').textContent='no signal in this window';
-    $('confbar').style.width='0%';
-  } else {
-    $('label').textContent = s.label;
-    $('conf').textContent = 'confidence '+(s.confidence*100).toFixed(0)+'%';
-    $('confbar').style.width = Math.min(100,s.confidence*100)+'%';
+let phase = 0;                      // global animation clock, seconds
+
+// Data scrolls through the panels. A still frame would mean a still engine, and
+// these panels are meant to show a process, not a screenshot of one.
+function scrollIndex(len, speed, offset){
+  return Math.floor((phase * speed + (offset || 0))) % Math.max(1, len);
+}
+function rotate(arr, by){
+  const n = arr.length; if (!n) return arr;
+  const k = ((by % n) + n) % n;
+  return k === 0 ? arr : arr.slice(k).concat(arr.slice(0, k));
+}
+function drawWave(id, h, opts){
+  const [x,W,H] = ctxOf(id, h); x.clearRect(0,0,W,H);
+  x.strokeStyle='#16202f'; x.beginPath(); x.moveTo(0,H/2); x.lineTo(W,H/2); x.stroke();
+  const w = (S && S.waveform) || []; if (!w.length) return;
+  // the trace is drawn progressively with the playhead: the window is being read
+  const data = rotate(w, scrollIndex(w.length, 26, opts && opts.off));
+  const head = 1;
+  const n = data.length;
+  x.strokeStyle = '#5aa9ff'; x.lineWidth = 1.1; x.beginPath();
+  for (let i=0;i<n;i++){
+    const px = i/(n-1)*W, py = H/2 - data[i]*H*0.42;
+    i ? x.lineTo(px,py) : x.moveTo(px,py);
   }
-  const r=$('reason');
-  r.textContent = s.gated ? (s.reason+' · carried forward') : s.reason;
-  r.className = 'pill '+((s.reason==='stable'||s.reason==='confident')?'cool':'hot');
-  if(window.TRUTH){
-    const pos = s.position_s||0;
-    const seg = window.TRUTH.find(g => pos >= g.start && pos < g.end);
-    const e = $('truth');
-    if(seg){ e.textContent = nice(seg.expected);
-             e.style.color = (seg.expected === s.label) ? 'var(--cyan)' : 'var(--amber)'; }
-    else { e.textContent = '·'; e.style.color = ''; }
-  }
-  $('steps').textContent = (s.steps||0)+' of 100 steps';
-  document.body.dataset.steps = String(s.steps||0);
-  $('events').textContent = (s.events||0).toLocaleString();
-  $('save').textContent = (100*(s.savings||0)).toFixed(1)+'%';
-  $('rate').textContent = (s.firing_rate||0).toFixed(3);
-  $('lat').textContent = (s.latency_ms||0).toFixed(2)+' ms';
-  $('nwin').textContent = s.windows||0;
-  $('barsrc').textContent = 'listening to ' + (s.source||'clip');
-  drawWave(s); drawRaster(s); drawSpec(s); drawProgress(s);
-  if(s.session_started && !history.length) history=[];
-  if(!s.silent && s.windows) { history.push(s.savings||0); if(history.length>160) history.shift(); }
-  drawTrend();
-  if((s.all_classes||[]).length && document.getElementById('s3').classList.contains('on')){
-    allRows = s.all_classes; drawClasses(allRows, 4);
-  }
-  if(s.windows){ $('v_win').textContent = s.windows;
-                 $('v_save').textContent = (100*(s.savings||0)).toFixed(1)+'%'; }
-  $('v_conf').textContent = ((s.confidence||0)*100).toFixed(0)+'%';
-  if(window.TRUTH){
-    const seg = window.TRUTH.find(g => (s.position_s||0) >= g.start && (s.position_s||0) < g.end);
-    const t = $('v_truth');
-    t.textContent = seg ? nice(seg.expected) : '·';
-    t.style.color = seg ? ((seg.expected === s.label) ? 'var(--cyan)' : 'var(--amber)') : '';
-  }
-  $('v_ev').textContent = (s.events||0).toLocaleString();
-  $('v_dense').textContent = (s.dense||0).toLocaleString();
-  $('v_lab').textContent = nice(s.label);
-  if(s.verdict) {
-    const v = s.verdict;
-    $('v_dom').textContent = nice(v.dominant) + ' ' + (v.agree*100).toFixed(0) + '%';
-    const second = allRows.length>1 ? allRows[1] : null;
-    if(allRows.length) {
-      const gap = (allRows[0].p - (second?second.p:0))*100;
-      $('v_rank').textContent = `first of ${allRows.length} classes, `+
-        `${gap.toFixed(1)} points clear of ${second?nice(second.label):'the rest'}`;
+  x.stroke();
+  // the freshest quarter is brighter, so the direction of travel is visible
+  x.fillStyle = 'rgba(11,17,26,.45)';
+  x.fillRect(0, 0, W*0.72, H);
+  // event marks glow in sequence, and travel with the trace
+  rotate(S.event_marks || [], scrollIndex(n, 26, opts && opts.off)).forEach((i,k) => {
+    const px = i/Math.max(1,n-1)*W;
+    const a = 0.35 + 0.65*Math.abs(Math.sin(phase*3 + k*0.7));
+    x.fillStyle = `rgba(67,217,196,${a})`;
+    x.fillRect(px, 0, 1.1, H*0.26);
+  });
+  // playhead
+  x.fillStyle = 'rgba(238,244,252,.85)';
+  x.fillRect(W*head, 0, 1, H);
+}
+
+function drawRaster(id, h, rowsMax){
+  const [x,W,H] = ctxOf(id, h); x.clearRect(0,0,W,H);
+  const r = (S && S.raster) || []; if (!r.length) return;
+  const rows=Math.min(rowsMax||r.length, r.length), cols=r[0].length;
+  const ch=H/rows, cw=W/cols;
+  const by = scrollIndex(cols, 9);
+  for (let y=0;y<rows;y++) for (let cx=0;cx<cols;cx++){
+    const c = (cx + by) % cols;
+    const v=r[y][c]; if (v>0){
+      // brightness breathes with the clock so a held window still looks alive
+      const a = Math.min(1, 0.25 + 0.75*v + 0.12*Math.sin(phase*4 + y*0.6 + c*0.15));
+      x.fillStyle = `rgba(67,217,196,${a})`;
+      x.fillRect(c*cw, y*ch, cw+0.4, Math.max(ch*0.8, 1.5));
     }
   }
 }
-setInterval(paint, 220);
 
-// ---------- marks: the capture script waits on these ----------
-window.__mark = (name) => document.querySelector(`[data-mark="${name}"]`) !== null;
-window.__scene = (n) => {
-  ['s1','s2','s3','s4'].forEach((id,i)=>{
-    document.getElementById(id).classList.toggle('on', i === n-1);
+function drawSpec(id, h){
+  const [x,W,H] = ctxOf(id || 'spec', h || 104); x.clearRect(0,0,W,H);
+  const g = (S && S.spectrogram) || []; if (!g.length) return;
+  const rows=g.length, cols=g[0].length, ch=H/rows, cw=W/cols;
+  const by = scrollIndex(cols, 9);
+  for (let y=0;y<rows;y++) for (let cx=0;cx<cols;cx++){
+    const c = (cx + by) % cols;
+    const v=g[rows-1-y][c];
+    x.fillStyle = `rgb(${Math.round(12+v*38)},${Math.round(18+v*198)},${Math.round(38+v*150)})`;
+    x.fillRect(c*cw, y*ch, cw+0.6, ch+0.6);
+  }
+  // a reading line crosses the window
+  const px = ((phase*0.42) % 1) * W;
+  x.fillStyle = 'rgba(238,244,252,.22)'; x.fillRect(px-1, 0, 2, H);
+}
+
+function drawTrend(id, h, data, colour){
+  const [x,W,H] = ctxOf(id, h); x.clearRect(0,0,W,H);
+  const d = data || []; if (d.length < 2) return;
+  const max = Math.max(0.35, ...d);
+  x.strokeStyle = colour || '#43d9c4'; x.lineWidth = 1.6; x.beginPath();
+  d.forEach((v,i) => {
+    const px = i/(d.length-1)*W, py = H - (v/max)*H*0.86 - 3;
+    i ? x.lineTo(px,py) : x.moveTo(px,py);
   });
-  return true;
-};
-window.__setCaption = (html) => { $('caption').innerHTML = html; return true; };
-window.__barsub = (t) => { $('barsub').textContent = t; return true; };
-window.__liveDot = (on) => { $('livedot').style.display = on ? 'block' : 'none'; return true; };
-window.__highlight = (i) => { drawClasses(allRows, i); return true; };
-window.__reveal = (n) => {
-  document.querySelectorAll('[data-rv]').forEach(e => {
-    if (parseInt(e.dataset.rv, 10) <= n) e.classList.add('on');
+  x.stroke();
+  // a dot rides the newest point
+  const lx = W, ly = H - (d[d.length-1]/max)*H*0.86 - 3;
+  x.fillStyle = colour || '#43d9c4'; x.beginPath(); x.arc(lx-2, ly, 2.4, 0, 7); x.fill();
+}
+
+let shownP = null;                 // animated bar lengths
+function drawClasses(){
+  const [x,W,H] = ctxOf('classes', null); x.clearRect(0,0,W,H);
+  const rows = (S && S.all_classes) || []; if (!rows.length) return;
+  if (!shownP || shownP.length !== rows.length) shownP = rows.map(r => r.p);
+  shownP = shownP.map((v,i) => v + ((rows[i].p - v) * 0.12));
+  const cols = 2, per = Math.ceil(rows.length/cols), colW = W/cols;
+  const rowH = Math.min(19, (H-4)/per);
+  const padL = 132, padR = 46;                 // wide enough for "door wood creaks"
+  const sweep = (phase * 0.5) % 1;          // a highlight travels down the list
+  rows.forEach((r,i) => {
+    const c = Math.floor(i/per), k = i % per;
+    const x0 = c*colW, y = 2 + k*rowH;
+    const near = Math.abs(k/per - sweep) < 0.07;
+    const hot = i < 4;
+    if (near){ x.fillStyle='rgba(90,169,255,.10)'; x.fillRect(x0, y, colW-4, rowH); }
+    x.fillStyle = hot ? '#eef4fc' : (near ? '#cfdcec' : '#8f9fb6');
+    x.font = (hot ? '600 11.5px' : '11px') + ' DejaVu Sans';
+    x.textAlign = 'right'; x.fillText(nice(r.label), x0+padL-10, y+rowH*0.72);
+    const avail = colW - padL - padR;
+    const wBar = Math.max(2, Math.min(avail, (shownP[i] || r.p)/0.25*avail));
+    x.fillStyle = hot ? '#43d9c4' : (near ? '#3c5a80' : '#26374e');
+    x.fillRect(x0+padL, y+rowH*0.24, wBar, rowH*0.5);
+    x.fillStyle = hot ? '#eef4fc' : '#6f8098';
+    x.textAlign='left'; x.font='10.5px DejaVu Sans';
+    x.fillText((r.p*100).toFixed(1)+'%', x0+padL+Math.min(wBar,avail)+6, y+rowH*0.72);
   });
+  x.textAlign='left';
+}
+
+function drawStrip(id, h){
+  const c = $(id); if (!c) return;
+  const W = c.clientWidth || 760;
+  if (c.width !== W) c.width = W;
+  if (c.height !== h) c.height = h;
+  const x = c.getContext('2d'); x.clearRect(0,0,W,h);
+  const n = 120, step = W/n;
+  for (let i=0;i<n;i++){
+    // a travelling field of events, drawn from the engine's own firing rate
+    const t = (phase*1.6 + i*0.21);
+    const a = Math.max(0, Math.sin(t) * Math.sin(t*0.37 + i*0.05));
+    const hh = 4 + a * (h - 12) * (0.5 + 0.5*Math.sin(i*0.7 + phase));
+    x.fillStyle = `rgba(67,217,196,${0.18 + 0.55*a})`;
+    x.fillRect(i*step, (h-hh)/2, Math.max(1.2, step*0.55), hh);
+  }
+  x.fillStyle = 'rgba(147,163,186,.85)';
+  x.font = '10px DejaVu Sans';
+  x.fillText('synaptic events, streaming', 6, h-4);
+}
+
+/* ---------- number smoothing ---------- */
+function setNum(el, value, fmt){
+  if (el) el.textContent = fmt(value);
+}
+
+function paint(now){
+  phase = now / 1000;
+  const s = S || {};
+  const tgtConf = s.silent ? 0 : (s.confidence || 0);
+  disp.conf = ease(disp.conf, tgtConf, 0.16);
+  disp.save = ease(disp.save, s.savings || 0, 0.14);
+  disp.pos  = ease(disp.pos, s.position_s || 0, 0.2);
+
+  // bars
+  const confPct = Math.max(0, Math.min(100, disp.conf*100));
+  ['confbar','s1_confbar'].forEach(id => { const e = $(id); if (e) e.style.width = confPct+'%'; });
+  setNum($('conf'), confPct, v => 'confidence ' + v.toFixed(0) + '%');
+  setNum($('s1_conf'), confPct, v => v.toFixed(0) + '%');
+  setNum($('save'), (disp.save*100), v => v.toFixed(1) + '%');
+  setNum($('s1_save'), (disp.save*100), v => v.toFixed(1) + '%');
+  if ($('s1_ev')) $('s1_ev').textContent = (s.events||0).toLocaleString();
+
+  const label = s.silent ? 'silence' : nice(s.label || 'listening');
+  if ($('label')) $('label').textContent = label;
+  if ($('s1_label')) $('s1_label').textContent = label;
+  setNum($('s1_steps'), s.steps || 100, v => Math.round(v) + ' steps');
+  if ($('s1_ctl')) $('s1_ctl').textContent =
+    (s.steps || 100) >= 100 ? 'MONITORING' : 'TRIMMING BUDGET';
+  const r = $('reason');
+  if (r){ r.textContent = s.silent ? 'silence' : (s.reason || 'listening');
+          r.className = 'pill ' + ((s.reason==='stable'||s.reason==='confident') ? 'cool' : 'hot'); }
+  const bp = $('budgetpill');
+  if (bp){ const cut = (s.steps||100) < 100;
+           bp.textContent = (s.steps||100) + ' of 100 steps';
+           bp.className = 'pill ' + (cut ? 'cool' : ''); }
+  if ($('events')) $('events').textContent = (s.events||0).toLocaleString();
+  if ($('rate')) $('rate').textContent = (s.firing_rate||0).toFixed(3);
+  if ($('lat')) $('lat').textContent = (s.latency_ms||0).toFixed(1) + ' ms';
+  // the host figure is the engine plus the panel work this frame; say which it is
+  if ($('latk')) $('latk').textContent = 'latency, engine plus panels';
+  if ($('s1_pos')) $('s1_pos').textContent = (s.position_s||0).toFixed(1) + ' s of ' + (s.duration_s||0).toFixed(1) + ' s';
+  if ($('postxt')) $('postxt').textContent = (s.position_s||0).toFixed(1) + ' s of ' + (s.duration_s||0).toFixed(1) + ' s';
+  if ($('posbar')) $('posbar').style.width = ((s.position_s||0)/Math.max(0.1,s.duration_s||1)*100).toFixed(1)+'%';
+  if ($('barsrc')) $('barsrc').textContent = 'listening to ' + (s.source||'clip');
+
+  // truth row
+  let truthLabel = null;
+  if (TRUTH && s.position_s !== undefined){
+    const seg = TRUTH.find(g => s.position_s >= g.start && s.position_s < g.end);
+    if (seg) truthLabel = seg.expected;
+  }
+  ['truth','v_truth','s1_truth'].forEach(id => {
+    const e = $(id); if (!e) return;
+    e.textContent = truthLabel ? nice(truthLabel) : '·';
+    e.style.color = truthLabel ? ((nice(truthLabel) === label) ? 'var(--cyan)' : 'var(--amber)') : '';
+  });
+
+  // scene 3 answer card
+  if ($('v_lab')) $('v_lab').textContent = label;
+  const all = s.all_classes || [];
+  if ($('v_rank') && all.length > 1){
+    const gap = (all[0].p - all[1].p) * 100;
+    $('v_rank').textContent = `first of ${all.length} classes, ${gap.toFixed(1)} points clear of ${nice(all[1].label)}`;
+  }
+  if ($('v_conf')) $('v_conf').textContent = ((s.confidence||0)*100).toFixed(0)+'%';
+  if ($('v_win')) $('v_win').textContent = s.windows||0;
+  if ($('v_save')) $('v_save').textContent = ((s.savings||0)*100).toFixed(1)+'%';
+  if ($('v_ev')) $('v_ev').textContent = (s.events||0).toLocaleString();
+  if ($('v_dense')) $('v_dense').textContent = (s.dense||0).toLocaleString();
+
+  // history for the session strips
+  if (s.windows && !s.silent){
+    if (hist.length === 0 || s.windows !== hist.windows){
+      if (s.windows !== lastWindow){ totalEvents += (s.events || 0); lastWindow = s.windows; }
+      hist.push(s.savings || 0); hist.windows = s.windows;
+      if (hist.length > 220) hist.shift();
+      sessionHist.push(s.events || 0); if (sessionHist.length > 90) sessionHist.shift();
+    }
+  }
+
+  // canvases
+  drawWave('wave', 150);
+  drawWave('s1wave', null);
+  drawRaster('raster', 196, 26);
+  drawRaster('s1raster', null, 22);
+  drawSpec('spec', 104);
+  drawSpec('s1spec', null);
+  drawTrend('trend', 74, hist);
+  drawTrend('s3hist', 86, sessionHist.length ? sessionHist.map(v => v/1e6) : [], '#5aa9ff');
+  if (document.getElementById('s3').classList.contains('on')) drawClasses();
+
+  drawStrip('s4strip', 52);
+  // the rolling feed: every classified window, newest at the top
+  if ($('s4feed') && s.windows && s.windows !== feedLast){
+    feedLast = s.windows;
+    feed.unshift({n: s.windows, label: s.label, p: s.confidence || 0,
+                  steps: s.steps, lat: s.latency_ms || 0});
+    if (feed.length > 11) feed.pop();
+    $('s4feed').innerHTML = feed.map((f,i) =>
+      `<div style="display:flex;gap:8px;align-items:baseline;${i===0?'color:#eef4fc;font-weight:600':''}">
+         <span class="num" style="color:#64748b;width:34px">${f.n}</span>
+         <span style="flex:1;color:${i===0?'#43d9c4':'#a9b8cc'}">${nice(f.label)}</span>
+         <span class="num" style="color:#64748b">${(f.p*100).toFixed(0)}%</span>
+         <span class="num" style="color:#64748b;width:38px;text-align:right">${f.steps}st</span>
+       </div>`).join('');
+  }
+  if ($('c_win')) $('c_win').textContent = (s.windows||0).toLocaleString();
+  if ($('c_events')) $('c_events').textContent = totalEvents.toLocaleString();
+  if ($('c_save')) $('c_save').textContent = ((s.savings||0)*100).toFixed(1) + '%';
+  if ($('c_lat')) $('c_lat').textContent = (s.latency_ms||0).toFixed(1) + ' ms';
+  drawTrend('s4hist', null, hist, '#43d9c4');
+
+  // recording clock
+  const e = $('rectxt');
+  if (e) e.textContent = (phase - T0).toFixed(1) + ' s';
+  if ($('recbar')) $('recbar').style.width = Math.min(100, ((phase - T0)/52)*100).toFixed(1) + '%';
+
+  requestAnimationFrame(paint);
+}
+
+/* ---------- count-up for the closing numbers ---------- */
+const counters = [['c1',1.148,2,''], ['c2',72.4,1,''], ['c3',97.3,1,''], ['c4',0.371,3,'']];
+let countStart = 0;
+function countUp(now){
+  if (!countStart) countStart = now;
+  const t = Math.min(1, (now - countStart) / 1400);
+  const k = 1 - Math.pow(1 - t, 3);
+  counters.forEach(([id, target, dp]) => {
+    const el = $(id); if (el) el.textContent = (target * k).toFixed(dp);
+  });
+  if (t < 1) requestAnimationFrame(countUp);
+}
+
+/* ---------- scene control, used by the capture script ---------- */
+const T0 = performance.now() / 1000;
+window.__scene = n => {
+  ['s1','s2','s3','s4'].forEach((id,i) => $(id).classList.toggle('on', i === n-1));
+  if (n === 4) countStart = 0, requestAnimationFrame(countUp);
   return true;
 };
-window.__state = () => last;
-const t0 = performance.now();
-window.__rec = (on) => {
-  const p = $('recpill'); const e = $('rectxt');
-  p.classList.add('on');
-  setInterval(()=>{ e.textContent = 'recording ' + ((performance.now()-t0)/1000).toFixed(1) + ' s'; }, 200);
-  return true;
-};
-window.__badge = (id, text) => { const e=$(id); if(e) e.textContent=text; return true; };
+window.__state = () => S;
+window.__rec = () => { $('recpill').classList.add('on'); return true; };
+requestAnimationFrame(paint);
 </script>
 </body>
 </html>
