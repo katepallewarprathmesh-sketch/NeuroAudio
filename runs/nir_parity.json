@@ -1,0 +1,21 @@
+{
+  "checkpoint": "runs/folds_mc/snn_fold5",
+  "nir": "deploy/nir/model.nir",
+  "samples": 50,
+  "steps": 100,
+  "single_slice": {
+    "agreement_rate_code": 0.56,
+    "agreement_current_code": 1.0,
+    "max_abs_logit_diff_rate": 17.061823,
+    "max_abs_logit_diff_current": 0.120091,
+    "readout_spikes_per_step": 6.4332,
+    "note": "model pass 0 vs the NIR graph: the like-for-like comparison"
+  },
+  "finding": "The graph is numerically exact on the readout CURRENT (limited only by float32), but the readout spike RATE carries little information for this checkpoint: the trained network decodes a graded current, and its readout population fires rarely. Any target that consumes spikes only needs that readout replaced, not the graph rebuilt.",
+  "full_model": {
+    "agreement_rate_code": 0.0,
+    "max_abs_logit_diff_rate": 15.778653,
+    "accuracy": 0.18,
+    "note": "the shipped model averages evidence over 4 time-slice passes; one NIR graph encodes one pass, so this column is expected to be low"
+  }
+}

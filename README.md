@@ -110,6 +110,14 @@ neuroaudio deploy   runs/<run_dir> --device host --data ../data/esc50
 neuroaudio export-deployment runs/<run_dir> --out deploy/ --bits 8
 ```
 
+The network also exports to **NIR**, the neuromorphic interchange format, for any
+toolchain that consumes it:
+
+```bash
+python tools/export_nir.py --checkpoint runs/<run_dir> --out deploy/nir
+python tools/nir_parity.py --checkpoint runs/<run_dir> --data ../data/esc50
+```
+
 A backend is one small object with `name`, `available`, `run_spikes` and
 `describe`, registered with `na.register_device(...)`. `export-deployment` writes
 `topology.json`, `quantization.json`, `encoder.json` and `deployment.json`:
@@ -127,7 +135,7 @@ everything a device toolchain needs. Integer inference reaches **0.385** against
 | Inference | `_core/inference` | files, arrays, signals, streaming windows |
 | Deployment | `_core/deploy` | event-driven engine, integer datapath, QAT, hardware report |
 | Adaptive | `adaptive/` | event controller, budget manager, confidence monitor |
-| Tools | `tools/` | benchmarks, sweeps, live dashboard, evidence refresh |
+| Tools | `tools/` | benchmarks, sweeps, live dashboard, NIR export, evidence refresh |
 
 ## Tests
 

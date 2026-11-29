@@ -1,0 +1,53 @@
+{
+  "checkpoint": "runs/folds_mc/snn_fold5",
+  "integrator_layers": [
+    "lif0",
+    "lif1"
+  ],
+  "integrator_note": "beta >= 1 in the trained checkpoint: these layers keep their charge instead of leaking. Exported as a very long tau, which is the closest leaky equivalent, not an exact match.",
+  "format": "NIR",
+  "nir_version": "1.0.8",
+  "topology": [
+    "input",
+    "linear0",
+    "lif0",
+    "linear1",
+    "lif1",
+    "linear2",
+    "lif2"
+  ],
+  "parameters": 72375,
+  "neurons": {
+    "lif0": 256,
+    "lif1": 128,
+    "lif2": 50
+  },
+  "synapses": {
+    "linear0": 32768,
+    "linear1": 32768,
+    "linear2": 6400
+  },
+  "beta": {
+    "lif0": 1.0035,
+    "lif1": 1.0045,
+    "lif2": 0.9181
+  },
+  "tau": {
+    "lif0": 10000000.0,
+    "lif1": 10000000.0,
+    "lif2": 11.704
+  },
+  "device_fit": {
+    "neurons": 434,
+    "synapses": 71936,
+    "snap_t1_budget": {
+      "neurons": 500,
+      "synapses": 60000
+    },
+    "fits_published_budget": false,
+    "neuron_overhead": 0.868,
+    "synapse_overhead": 1.199,
+    "note": "The published SNP T1 class budget is an order-of-magnitude figure. A real check is the vendor compiler's, not this one."
+  },
+  "scope": "Exported for interchange only. No vendor compiler has been run and no hardware has been touched."
+}
