@@ -490,7 +490,7 @@ class AudioClassifier:
         )
         qat_info = None
         qat_config = None
-        if self.architecture == "snn" and int(qat_epochs) > 0:
+        if self.architecture == "snn" and int(self.qat_epochs) > 0:
             from ._core.deploy.qat import QATConfig
 
             qat_config = QATConfig(epochs=self.qat_epochs, bits=self.qat_bits, seed=self.seed)
