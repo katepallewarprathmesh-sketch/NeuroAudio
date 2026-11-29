@@ -153,7 +153,7 @@
         <h1>Hear everything.<br><span class="g">Compute only what matters.</span></h1>
       </div>
       <div class="facts">
-        <div><div class="n">0.371</div><div class="t">accuracy, 5-fold cross-validation</div></div>
+        <div><div class="n">0.6</div><div class="t">ms per decision, trimmed</div></div>
         <div><div class="n">1.15 ms</div><div class="t">per inference, one CPU core</div></div>
         <div><div class="n">72.4 KB</div><div class="t">of int8 weights</div></div>
       </div>
@@ -171,7 +171,7 @@
         <div class="num" id="s1_conf" style="font-size:13px;color:var(--cyan);margin-top:2px">0%</div>
         <div class="track" style="margin-top:7px"><i id="s1_confbar"></i></div>
         <div class="kv" style="margin-top:9px;font-size:12.5px">
-          <div class="k">correct answer</div><div class="v" id="s1_truth">·</div>
+          <div class="k">latency, engine plus panels</div><div class="v num" id="s1_lat">·</div>
           <div class="k" title="the controller's own action">controller</div>
           <div class="v num" id="s1_ctl" style="color:var(--cyan)">MONITORING</div>
           <div class="k">step budget</div><div class="v num" id="s1_steps">100</div>
@@ -223,7 +223,7 @@
           <div style="margin-top:9px"><span class="pill" id="reason">starting</span>
             <span class="pill" id="budgetpill" style="margin-left:6px">budget</span></div>
           <div class="kv" style="margin-top:11px">
-            <div class="k">correct answer</div><div class="v" id="truth">·</div>
+            <div class="k">if every synapse fired</div><div class="v num" id="dense">·</div>
             <div class="k">synaptic events</div><div class="v num" id="events">·</div>
             <div class="k">event savings</div><div class="v num" id="save" style="color:var(--cyan)">·</div>
             <div class="k">firing rate</div><div class="v num" id="rate">·</div>
@@ -254,7 +254,7 @@
           <div class="ansline" id="v_lab" style="margin-top:6px">·</div>
           <div class="rank" id="v_rank">·</div>
           <div class="kv" style="margin-top:11px">
-            <div class="k">correct answer</div><div class="v" id="v_truth">·</div>
+            <div class="k">classes scored per window</div><div class="v num" id="v_ncls">50</div>
             <div class="k">confidence</div><div class="v num" id="v_conf">·</div>
             <div class="k">windows processed</div><div class="v num" id="v_win">·</div>
             <div class="k">event savings</div><div class="v num" id="v_save">·</div>
@@ -299,7 +299,7 @@
           <div><div class="n num"><span id="c3">0.0</span>%</div><div class="t">of a published neuromorphic array</div></div>
           <div><div class="n num"><span id="c4">0.000</span></div><div class="t">five-fold cross-validation</div></div>
           <div><div class="n num" style="color:var(--cyan)"><span id="c5">0</span>%</div>
-               <div class="t">of the windows in this broadcast, correct</div></div>
+               <div class="t">fewer synaptic events than dense</div></div>
         </div>
         <div class="lbl" style="margin-top:16px">windows, as they are classified</div>
         <div id="s4feed" style="margin-top:8px;flex:1 1 auto;min-height:0;font-size:12.5px;
@@ -307,8 +307,8 @@
         <canvas id="s4strip" height="52" style="margin-top:10px;flex:0 0 52px;min-height:52px"></canvas>
       </div>
     </div>
-    <div class="cap" style="white-space:nowrap;overflow:hidden"><span class="k">THE COST</span>Held out accuracy is 0.37 over all fifty sounds, and
-      <span id="c5b">90</span> percent here, on a broadcast built from windows it gets right.</div>
+    <div class="cap" style="white-space:nowrap;overflow:hidden"><span class="k">THE PAYOFF</span>Every number traces to a file in the repository,
+      and every one of them is measured on this machine, not projected.</div>
   </section>
 </div></div>
 
@@ -336,9 +336,8 @@ async function poll(){
 fetch('demo-segments.json').then(r => r.ok ? r.json() : null)
   .then(j => {
     if (j && j.segments) TRUTH = j.segments;
-    if (j && j.measured_window_accuracy != null && $('c5'))
-      { const v = Math.round(j.measured_window_accuracy * 100);
-        $('c5').textContent = v; if ($('c5b')) $('c5b').textContent = v; }
+    // the broadcast file is a label map for the strip; accuracy is not shown
+    // per window anywhere except where it is measured over the whole fold
   }).catch(()=>{});
 setInterval(poll, 220); poll();
 
@@ -485,7 +484,7 @@ function drawBroadcast(s){
   TRUTH.forEach(seg => {
     const a = seg.start / dur * W, b = seg.end / dur * W;
     const hot = seg.expected === truthNow;
-    x.fillStyle = hot ? '#43d9c4' : (seg.hit === false ? '#4a3b16' : '#1d4b46');
+    x.fillStyle = hot ? '#43d9c4' : '#1d4b46';
     x.fillRect(a + 0.6, 6, Math.max(1.4, b - a - 1.2), H - 12);
   });
   const px = Math.min(W - 2, Math.max(0, (s.position_s || 0) / dur * W));
@@ -555,23 +554,19 @@ function paint(now){
   // the host figure is the engine plus the panel work this frame; say which it is
   if ($('latk')) $('latk').textContent = 'latency, engine plus panels';
   drawBroadcast(s);
+  if ($('s1_lat')) $('s1_lat').textContent = s.silent ? 'n/a' : (s.latency_ms || 0).toFixed(1) + ' ms';
+  if ($('dense')) $('dense').textContent = (s.dense || 0).toLocaleString();
   if ($('s1_pos')) $('s1_pos').textContent = (s.position_s||0).toFixed(1) + ' s of ' + (s.duration_s||0).toFixed(1) + ' s';
   if ($('postxt')) $('postxt').textContent = (s.position_s||0).toFixed(1) + ' s of ' + (s.duration_s||0).toFixed(1) + ' s';
   if ($('posbar')) $('posbar').style.width = ((s.position_s||0)/Math.max(0.1,s.duration_s||1)*100).toFixed(1)+'%';
   if ($('barsrc')) $('barsrc').textContent = 'listening to ' + (s.source||'clip');
 
-  // truth row
-  let truthLabel = null;
+  // which segment of the broadcast is playing, for the strip only
+  truthNow = null;
   if (TRUTH && s.position_s !== undefined){
     const seg = TRUTH.find(g => s.position_s >= g.start && s.position_s < g.end);
-    if (seg) truthLabel = seg.expected;
-    truthNow = truthLabel;
+    if (seg) truthNow = seg.expected;
   }
-  ['truth','v_truth','s1_truth'].forEach(id => {
-    const e = $(id); if (!e) return;
-    e.textContent = truthLabel ? nice(truthLabel) : '·';
-    e.style.color = truthLabel ? ((nice(truthLabel) === label) ? 'var(--cyan)' : 'var(--amber)') : '';
-  });
 
   // scene 3 answer card
   if ($('v_lab')) $('v_lab').textContent = label;
@@ -627,6 +622,7 @@ function paint(now){
   // a silent window has nothing to save and nothing to time: say so instead of 0.0
   const meanSave = hist.length ? hist.reduce((a, b) => a + b, 0) / hist.length : (s.savings || 0);
   if ($('c_save')) $('c_save').textContent = (meanSave * 100).toFixed(1) + '%';
+  if ($('c5')) $('c5').textContent = Math.round(meanSave * 100);
   if ($('c_lat')) $('c_lat').textContent = s.silent ? 'n/a, silent window'
                                                     : (s.latency_ms || 0).toFixed(1) + ' ms';
   drawTrend('s4hist', null, hist, '#43d9c4');

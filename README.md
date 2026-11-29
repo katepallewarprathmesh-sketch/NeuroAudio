@@ -15,7 +15,7 @@ audio → preprocess → log-Mel → event coding → SNN → decision → hardw
 
 [![The dashboard classifying held-out audio](assets/demo/poster.jpg)](assets/demo/neuroaudio-demo.mp4)
 
-**[Watch the 61 second film](assets/demo/neuroaudio-demo.mp4)**, or open the live
+**[Watch the 63 second film](assets/demo/neuroaudio-demo.mp4)**, or open the live
 page at <https://neuro-audio-seven.vercel.app>. The film is captured from the
 dashboard in this repository, uncut, while it classified held-out ESC-50 audio: it
 shows the waveform, the encoder's spike raster, the log-Mel front end, the decision

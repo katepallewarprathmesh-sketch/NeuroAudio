@@ -28,7 +28,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 # scene key -> the line that describes it, in the order the scenes appear
 VOICES = [("s1", "vo-11"), ("s2", "vo-6"), ("budget", "vo-7"), ("s3", "vo-3"),
-          ("s4", "vo-9"), ("tail", "vo-12")]
+          ("s4", "vo-13"), ("tail", "vo-14")]
 ROOM_GAIN = 0.30
 VOICE_GAIN = 1.9
 LEAD_IN = 0.35          # silence before the first word
