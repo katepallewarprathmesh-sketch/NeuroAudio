@@ -173,7 +173,7 @@
 
     // chips
     document.getElementById("chip-acc").innerHTML =
-      "accuracy <b>" + val("INT8 fixed-point accuracy") + "</b> int8";
+      "accuracy <b>" + val("INT8 fixed-point accuracy (32-bit state)") + "</b> int8";
     document.getElementById("chip-lat").innerHTML =
       "latency <b>" + val("Inference latency per sample") + "</b> cpu";
     document.getElementById("chip-events").innerHTML =
@@ -184,7 +184,7 @@
     const head = document.getElementById("headline");
     head.innerHTML = "";
     head.appendChild(card("int8 accuracy, 128 held-out clips",
-      val("INT8 fixed-point accuracy"),
+      val("INT8 fixed-point accuracy (32-bit state)"),
       "float reference " + val("Test accuracy, shipped checkpoint")));
     head.appendChild(card("latency per inference, plain cpu",
       val("Inference latency per sample"),

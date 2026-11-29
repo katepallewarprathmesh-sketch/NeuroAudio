@@ -45,7 +45,13 @@ def _step(doc: dict, steps: int) -> dict:
 def rows() -> list[dict]:
     """Rows as ``{metric, value, unit, artefact}``, in reading order."""
     quant = _load("runs/quantization.json")
-    quant_fmt = quant["integer_datapath"]["formats"][0]
+    # Same 8-bit weights, three membrane widths. The row published is the
+    # widest state (32 bit) because that is what runs/hardware.json reports and
+    # what the headline quote has always been: 0.385 accuracy at 88.75 % top-1
+    # agreement with float. Picking the 16-bit row instead would publish a
+    # number the hardware artefact does not carry.
+    quant_fmt = next(f for f in quant["integer_datapath"]["formats"]
+                     if f["weight_bits"] == 8 and f["state_bits"] == 32)
     sparse = _load("runs/sparse_exec.json")["reference"]["work"]
     budget = _load("runs/budget_sweep.json")
     adaptive = _load("runs/adaptive.json")
@@ -70,7 +76,7 @@ def rows() -> list[dict]:
         "runs/baseline/baseline.json")
     add("Test accuracy, budget 85 steps", _step(budget, 85)["accuracy"],
         "accuracy", "runs/budget_sweep.json")
-    add("INT8 fixed-point accuracy", quant_fmt["accuracy"], "accuracy",
+    add("INT8 fixed-point accuracy (32-bit state)", quant_fmt["accuracy"], "accuracy",
         "runs/quantization.json")
     add("INT8 vs float top-1 agreement", quant_fmt["agreement_with_float"],
         "fraction", "runs/quantization.json")

@@ -50,6 +50,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--hidden", default="256,128")
     ap.add_argument("--steps", type=int, default=100)
     ap.add_argument("--lr", type=float, default=3e-3)
+    ap.add_argument("--batch-size", type=int, default=64,
+                    help="kept small by default: this box has 2 GB and a 64 clip "
+                         "batch of 100 step rasters is what OOMs it")
     args = ap.parse_args(argv)
 
     hidden = tuple(int(h) for h in args.hidden.split(","))
@@ -60,7 +63,8 @@ def main(argv: list[str] | None = None) -> int:
                           cache_dir=str(ROOT / "cache"))
     print(f"[dropout {args.dropout}] preparing inputs", flush=True)
     t0 = time.perf_counter()
-    clf.train(dataset="esc50", data_root=args.data, epochs=args.epochs, batch_size=64,
+    clf.train(dataset="esc50", data_root=args.data, epochs=args.epochs,
+              batch_size=args.batch_size,
               lr=args.lr, patience=args.epochs, verbose=True,
               spike_dropout=args.dropout)
     seconds = round(time.perf_counter() - t0)

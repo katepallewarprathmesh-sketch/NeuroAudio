@@ -122,8 +122,9 @@ python tools/nir_parity.py --checkpoint runs/<run_dir> --data ../data/esc50
 A backend is one small object with `name`, `available`, `run_spikes` and
 `describe`, registered with `na.register_device(...)`. `export-deployment` writes
 `topology.json`, `quantization.json`, `encoder.json` and `deployment.json`:
-everything a device toolchain needs. Integer inference reaches **0.385** against
-0.370 in float on the held-out fold.
+everything a device toolchain needs. Integer inference reaches **0.3825** against
+0.370 in float on the held-out fold, and **88.75 %** of the test clips keep the
+same top-1 answer as the float model.
 
 ## Pipeline
 

@@ -42,6 +42,21 @@ def _peak_mb() -> float:
     return round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024, 1)
 
 
+def _forward_batch(model, split: np.ndarray, idx: torch.Tensor, tile: int = 2):
+    """Run a batch in tiles so the float32 copy is never the whole batch.
+
+    The raster for one clip is 100 x 512, so widening 32 of them at once to
+    float32 is 6.5 MB and the autograd graph of the conv stack on top of that is
+    what exceeded the memory budget. Two clips at a time keeps the same effective
+    batch size for the optimiser step at a fraction of the peak.
+    """
+    if len(idx) <= tile:
+        return model(torch.from_numpy(split[idx.numpy()]).float())
+    parts = [model(torch.from_numpy(split[idx[i:i + tile].numpy()]).float())
+             for i in range(0, len(idx), tile)]
+    return torch.cat(parts)
+
+
 @torch.no_grad()
 def _accuracy(model, x: np.ndarray, y: torch.Tensor, batch: int = 8, steps: int | None = None):
     model.eval()
@@ -77,9 +92,11 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
 
     conv = _conv_module()
-    cache = Path("/var/tmp/conv_snn_feats.npz")
+    cache = ROOT / "runs" / "cache" / "conv_snn_feats.npz"
     feats, labels = conv._features(Path(args.data), args.steps, args.encoder, cache)
-    data = {k: np.asarray(v, dtype=np.uint8) for k, v in feats.items()}
+    # keep the arrays the loader already produced: a second astype(uint8) copy of
+    # all three splits was 18 MB of nothing on a 2 GB box
+    data = {k: np.ascontiguousarray(v, dtype=np.uint8) for k, v in feats.items()}
     y = {k: torch.from_numpy(v) for k, v in labels.items()}
     print(f"spike rasters: train {data['train'].shape}, "
           f"input spikes/clip {float(data['train'].mean()):.2f}", flush=True)
@@ -108,8 +125,8 @@ def main(argv: list[str] | None = None) -> int:
         run = 0.0
         for i in range(0, len(perm), args.batch):
             idx = perm[i:i + args.batch]
-            logits = model(torch.from_numpy(data["train"][idx.numpy()]).float())
-            loss = F.cross_entropy(logits, y["train"][idx], label_smoothing=0.05)
+            loss = F.cross_entropy(_forward_batch(model, data["train"], idx),
+                                   y["train"][idx], label_smoothing=0.05)
             opt.zero_grad(set_to_none=True)
             loss.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)

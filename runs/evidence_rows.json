@@ -24,14 +24,14 @@
   "artefact": "runs/budget_sweep.json"
  },
  {
-  "metric": "INT8 fixed-point accuracy",
-  "value": 0.385,
+  "metric": "INT8 fixed-point accuracy (32-bit state)",
+  "value": 0.3825,
   "unit": "accuracy",
   "artefact": "runs/quantization.json"
  },
  {
   "metric": "INT8 vs float top-1 agreement",
-  "value": 0.8875,
+  "value": 0.8925,
   "unit": "fraction",
   "artefact": "runs/quantization.json"
  },

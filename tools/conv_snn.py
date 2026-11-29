@@ -34,6 +34,7 @@ torch.set_num_threads(2)
 
 from neuroaudio._core.models.neurons import LifLayer  # noqa: E402
 
+ROOT = Path(__file__).resolve().parents[1]
 CLASSES = 50
 
 
@@ -230,7 +231,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--encoder", default="multichannel")
     args = ap.parse_args(argv)
 
-    cache = Path("/tmp/conv_snn_feats.npz")
+    cache = ROOT / "runs" / "cache" / "conv_snn_feats.npz"
     feats, labels = _features(Path(args.data), args.steps, args.encoder, cache)
     data = {k: np.asarray(v) for k, v in feats.items()}
     labels_t = {k: torch.from_numpy(v) for k, v in labels.items()}
