@@ -69,9 +69,12 @@ def main(argv: list[str]) -> int:
 
     room = ROOT / "assets" / "demo" / "heldout-sequence.mp3"
     voices = [ROOT / "assets" / "demo" / f"{name}.mp3" for _, name in VOICES]
-    for p in [room, *voices]:
-        if not p.exists():
-            raise SystemExit(f"missing {p}")
+    missing = [str(p) for p in [room, *voices] if not p.exists()]
+    if missing:
+        # the takes are named one per scene; a missing one means the film would be
+        # silently narrated in the wrong places, so say which and stop
+        raise SystemExit("missing narration: " + ", ".join(missing) +
+                         "\nrebuild a line with add_voice and the script in docs/internal")
 
     # the capture keeps rolling before the first shot is framed: start the film on it
     head = max(0.0, float(scenes.get("s1") or 0.0) - 0.2)

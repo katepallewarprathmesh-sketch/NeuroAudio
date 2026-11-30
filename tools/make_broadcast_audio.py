@@ -151,7 +151,8 @@ def main(argv: list[str] | None = None) -> int:
     import subprocess
     subprocess.run([ff, "-y", "-hide_banner", "-loglevel", "error", "-i",
                     str(out / "heldout-sequence.wav"), "-codec:a", "libmp3lame",
-                    "-b:a", "160k", str(out / "heldout-sequence.mp3")], check=True)
+                    "-b:a", "112k", "-ar", str(SR), "-ac", "1",
+                    str(out / "heldout-sequence.mp3")], check=True)
 
     # boundaries, and a measured pass over the finished broadcast: the number that
     # goes in the JSON is the one the engine actually produces on this file, not the
