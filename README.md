@@ -11,6 +11,10 @@ audio → preprocess → log-Mel → event coding → SNN → decision → hardw
 
 ![NeuroAudio architecture](assets/architecture.svg)
 
+**[The product view: interface, costs, deployment shape](PRODUCT.md)** covers the
+API, the CLI, the HTTP surface, what each measurement costs and where it is proven.
+This README is the tour; that page is the specification.
+
 ## See it run
 
 [![The dashboard classifying held-out audio](assets/demo/poster.jpg)](assets/demo/neuroaudio-demo.mp4)

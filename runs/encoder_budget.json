@@ -1,0 +1,206 @@
+{
+ "datasheet": {
+  "neurons": 384,
+  "synapses": 49152,
+  "cores": 12,
+  "neurons_per_core": 32,
+  "max_pre_inputs": 256
+ },
+ "geometry": {
+  "hidden": [
+   192,
+   96
+  ],
+  "classes": 50,
+  "note": "the shipped network's widths; the encoder width is the variable, because it sets the first layer's fan in"
+ },
+ "encoders": [
+  {
+   "encoder": "rate",
+   "knob": "default",
+   "encoder_neurons": 64,
+   "spikes_per_window": 3638,
+   "layer_synapses": [
+    12288,
+    18432,
+    4800
+   ],
+   "synapses": 35520,
+   "neurons": 338,
+   "cores": 11,
+   "fits_neurons": true,
+   "fits_synapses": true,
+   "fit_fraction": 0.723,
+   "pre_inputs_ok": true
+  },
+  {
+   "encoder": "threshold",
+   "knob": "default",
+   "encoder_neurons": 64,
+   "spikes_per_window": 145,
+   "layer_synapses": [
+    12288,
+    18432,
+    4800
+   ],
+   "synapses": 35520,
+   "neurons": 338,
+   "cores": 11,
+   "fits_neurons": true,
+   "fits_synapses": true,
+   "fit_fraction": 0.723,
+   "pre_inputs_ok": true
+  },
+  {
+   "encoder": "delta",
+   "knob": "default",
+   "encoder_neurons": 128,
+   "spikes_per_window": 6336,
+   "layer_synapses": [
+    24576,
+    18432,
+    4800
+   ],
+   "synapses": 47808,
+   "neurons": 338,
+   "cores": 11,
+   "fits_neurons": true,
+   "fits_synapses": true,
+   "fit_fraction": 0.973,
+   "pre_inputs_ok": true
+  },
+  {
+   "encoder": "multichannel",
+   "power_neurons": 1,
+   "knob": "power_neurons=1",
+   "encoder_neurons": 320,
+   "spikes_per_window": 4676,
+   "layer_synapses": [
+    61440,
+    18432,
+    4800
+   ],
+   "synapses": 84672,
+   "neurons": 338,
+   "cores": 11,
+   "fits_neurons": true,
+   "fits_synapses": false,
+   "fit_fraction": 1.723,
+   "pre_inputs_ok": false
+  },
+  {
+   "encoder": "multichannel",
+   "power_neurons": 2,
+   "knob": "power_neurons=2",
+   "encoder_neurons": 384,
+   "spikes_per_window": 6589,
+   "layer_synapses": [
+    73728,
+    18432,
+    4800
+   ],
+   "synapses": 96960,
+   "neurons": 338,
+   "cores": 11,
+   "fits_neurons": true,
+   "fits_synapses": false,
+   "fit_fraction": 1.973,
+   "pre_inputs_ok": false
+  },
+  {
+   "encoder": "multichannel",
+   "power_neurons": 4,
+   "knob": "power_neurons=4",
+   "encoder_neurons": 512,
+   "spikes_per_window": 15521,
+   "layer_synapses": [
+    98304,
+    18432,
+    4800
+   ],
+   "synapses": 121536,
+   "neurons": 338,
+   "cores": 11,
+   "fits_neurons": true,
+   "fits_synapses": false,
+   "fit_fraction": 2.473,
+   "pre_inputs_ok": false
+  },
+  {
+   "encoder": "population",
+   "neurons_per_channel": 2,
+   "knob": "neurons_per_channel=2",
+   "encoder_neurons": 128,
+   "spikes_per_window": 739,
+   "layer_synapses": [
+    24576,
+    18432,
+    4800
+   ],
+   "synapses": 47808,
+   "neurons": 338,
+   "cores": 11,
+   "fits_neurons": true,
+   "fits_synapses": true,
+   "fit_fraction": 0.973,
+   "pre_inputs_ok": true
+  },
+  {
+   "encoder": "population",
+   "neurons_per_channel": 4,
+   "knob": "neurons_per_channel=4",
+   "encoder_neurons": 256,
+   "spikes_per_window": 7095,
+   "layer_synapses": [
+    49152,
+    18432,
+    4800
+   ],
+   "synapses": 72384,
+   "neurons": 338,
+   "cores": 11,
+   "fits_neurons": true,
+   "fits_synapses": false,
+   "fit_fraction": 1.473,
+   "pre_inputs_ok": true
+  },
+  {
+   "encoder": "population",
+   "neurons_per_channel": 8,
+   "knob": "neurons_per_channel=8",
+   "encoder_neurons": 512,
+   "spikes_per_window": 16420,
+   "layer_synapses": [
+    98304,
+    18432,
+    4800
+   ],
+   "synapses": 121536,
+   "neurons": 338,
+   "cores": 11,
+   "fits_neurons": true,
+   "fits_synapses": false,
+   "fit_fraction": 2.473,
+   "pre_inputs_ok": false
+  },
+  {
+   "encoder": "latency",
+   "knob": "default",
+   "encoder_neurons": 1024,
+   "spikes_per_window": 1024,
+   "layer_synapses": [
+    196608,
+    18432,
+    4800
+   ],
+   "synapses": 219840,
+   "neurons": 338,
+   "cores": 11,
+   "fits_neurons": true,
+   "fits_synapses": false,
+   "fit_fraction": 4.473,
+   "pre_inputs_ok": false
+  }
+ ],
+ "reading": "an encoder of w neurons costs w * hidden[0] synapses in the first layer. At the shipped widths, a 512 neuron encoder needs 98,304 synapses against a 49,152 budget, so the 48k fit belongs to a 128 neuron encoder, not to the shipped one."
+}
