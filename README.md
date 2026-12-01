@@ -15,9 +15,6 @@ audio → preprocess → log-Mel → event coding → SNN → decision → hardw
 API, the CLI, the HTTP surface, what each measurement costs and where it is proven.
 This README is the tour; that page is the specification.
 
-## See it run
-(assets/demo/neuroaudio-demo.mp4)**
-
 ## Highlights
 
 * **Adaptive event-budget intelligence.** The network measures signal change,
