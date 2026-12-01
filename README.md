@@ -16,15 +16,7 @@ API, the CLI, the HTTP surface, what each measurement costs and where it is prov
 This README is the tour; that page is the specification.
 
 ## See it run
-
-[![The dashboard classifying held-out audio](assets/demo/poster.jpg)](assets/demo/neuroaudio-demo.mp4)
-
-**[Watch the 63 second film](assets/demo/neuroaudio-demo.mp4)**, or open the live
-page at <https://neuro-audio-seven.vercel.app>. The film is captured from the
-dashboard in this repository, uncut, while it classified held-out ESC-50 audio: it
-shows the waveform, the encoder's spike raster, the log-Mel front end, the decision
-with its confidence and step budget, the events each window cost, and all fifty
-class scores for every window.
+(assets/demo/neuroaudio-demo.mp4)**
 
 ## Highlights
 
