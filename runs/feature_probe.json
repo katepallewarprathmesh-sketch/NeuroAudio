@@ -1,0 +1,43 @@
+{
+ "arms": [
+  {
+   "arm": "mel64",
+   "n_mels": 64,
+   "hop_length": 512,
+   "n_fft": 512,
+   "epochs": 40,
+   "fold": 5,
+   "ann_val_accuracy": 0.2325,
+   "ann_test_accuracy": 0.185,
+   "input_width": 13824,
+   "seconds": 41,
+   "protocol": "dense ANN on the same raster; fold 5 held out, one seed"
+  },
+  {
+   "arm": "mel128",
+   "n_mels": 128,
+   "hop_length": 512,
+   "n_fft": 1024,
+   "epochs": 40,
+   "fold": 5,
+   "ann_val_accuracy": 0.1,
+   "ann_test_accuracy": 0.0875,
+   "input_width": 27648,
+   "seconds": 94,
+   "protocol": "dense ANN on the same raster; fold 5 held out, one seed"
+  },
+  {
+   "arm": "hop256",
+   "n_mels": 64,
+   "hop_length": 256,
+   "n_fft": 512,
+   "epochs": 40,
+   "fold": 5,
+   "ann_val_accuracy": 0.11,
+   "ann_test_accuracy": 0.0925,
+   "input_width": 27584,
+   "seconds": 103,
+   "protocol": "dense ANN on the same raster; fold 5 held out, one seed"
+  }
+ ]
+}

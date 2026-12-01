@@ -44,6 +44,38 @@ VARIANTS: dict[str, dict] = {
     "mean_npc4": {"temporal_pooling": "mean", "neurons_per_channel": 4, "lr": 3e-3},
     # gentler steps with a longer schedule
     "slow":   {"temporal_pooling": "mean", "neurons_per_channel": 8, "lr": 1e-3},
+    # width, now that the loss curve says the ceiling is capacity and not tuning:
+    # every run above sat at train 0.66 / val 0.46 with val loss flat for 15 epochs
+    "wide512":  {"temporal_pooling": "last", "neurons_per_channel": 8, "lr": 3e-3,
+                 "hidden": (512, 256)},
+    "wide512d": {"temporal_pooling": "last", "neurons_per_channel": 8, "lr": 3e-3,
+                 "hidden": (512, 256), "dropout": 0.3},
+    # width plus the encoder that fits the array, the combination that would ship
+    "pop2_wide512": {"encoder": "population", "neurons_per_channel": 2,
+                     "temporal_pooling": "last", "lr": 3e-3, "hidden": (512, 256)},
+    # leverage rather than more parameters. The shipped run never overfits (train 0.66,
+    # val 0.46, val loss still falling), so the levers worth trying are the ones that
+    # make the training set look bigger, not the ones that add capacity.
+    #
+    # onset_contrast is the same front end Innatera's temporal contrast stage applies
+    # before an integrate and fire layer: positive onsets plus a local contrast band
+    "onset_contrast": {"transform": "onset_contrast", "temporal_pooling": "last",
+                       "neurons_per_channel": 8, "lr": 3e-3},
+    # re-drop spikes per batch: a binary raster has no other cheap axis to augment on
+    "spikedrop":      {"spike_dropout": 0.2, "temporal_pooling": "last",
+                       "neurons_per_channel": 8, "lr": 3e-3},
+    # softer targets on 1200 training clips
+    "smooth":         {"label_smoothing": 0.1, "temporal_pooling": "last",
+                       "neurons_per_channel": 8, "lr": 3e-3},
+    # the three small wins together, which is what would ship if the encoder did not
+    # have to fit the array (it does not at four neurons per band; see the budget file)
+    "combo":          {"neurons_per_channel": 4, "temporal_pooling": "last", "lr": 3e-3,
+                       "spike_dropout": 0.2, "label_smoothing": 0.1},
+    # the only front end that fits the part, with the two levers that worked on the
+    # encoder that does not fit it: this is the number that would actually ship
+    "pop2_plus":      {"encoder": "population", "neurons_per_channel": 2,
+                       "temporal_pooling": "last", "lr": 3e-3,
+                       "spike_dropout": 0.2, "label_smoothing": 0.1},
 }
 
 
@@ -96,13 +128,17 @@ def main(argv: list[str] | None = None) -> int:
         clf = AudioClassifier(
             architecture="snn", encoder=cfg.get("encoder", "multichannel"),
             feature="logmel",
-            transform="none", hidden=(256, 128), steps=100, time_slices=4,
-            neuron="lif", temporal_pooling=cfg["temporal_pooling"],
+            transform=cfg.get("transform", "none"),
+            hidden=tuple(cfg.get("hidden", (256, 128))), steps=100,
+            time_slices=4,
+            dropout=cfg.get("dropout"), neuron="lif",
+            temporal_pooling=cfg["temporal_pooling"],
             neurons_per_channel=cfg.get("neurons_per_channel", 8), seed=args.seed,
             cache_dir=args.cache)
         clf.train(dataset="esc50", data_root=args.data, epochs=args.epochs,
                   batch_size=args.batch_size, lr=cfg["lr"],
-                  patience=args.epochs, verbose=False)
+                  patience=args.epochs, verbose=False,
+                  **{k: cfg[k] for k in ("spike_dropout", "label_smoothing") if k in cfg})
         val = clf.evaluate("val", save=False, plots=False)
         test = clf.evaluate("test", save=False, plots=False)
         row = {
