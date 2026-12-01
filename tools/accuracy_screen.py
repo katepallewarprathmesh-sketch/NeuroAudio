@@ -67,6 +67,22 @@ def main(argv: list[str] | None = None) -> int:
     out = ROOT / args.out
     table = json.loads(out.read_text()) if out.exists() else {"variants": []}
 
+    def audit_run_dirs(before: set[Path]) -> list[Path]:
+        """Collect the run dirs this variant created.
+
+        Each 40 epoch run writes a 300 kB checkpoint. Five variants is 1.5 MB of
+        weight files nobody re-reads, and it is what pushed the workspace past its
+        budget once already, so the numbers stay and the checkpoints go.
+        """
+        made = sorted(set((ROOT / "runs").glob("snn_*")) - before)
+        for d in made:
+            for weight in d.glob("*.pt"):
+                weight.unlink(missing_ok=True)
+            for sub in ("results",):
+                for f in (d / sub).glob("*.pt"):
+                    f.unlink(missing_ok=True)
+        return made
+
     for name in [v.strip() for v in args.variants.split(",") if v.strip()]:
         if name not in VARIANTS:
             raise SystemExit(f"unknown variant {name}; have {sorted(VARIANTS)}")
@@ -75,6 +91,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"[screen] {name}: already measured, skipping", flush=True)
             continue
         print(f"[screen] {name}: {cfg}", flush=True)
+        before = set((ROOT / "runs").glob("snn_*"))
         t0 = time.perf_counter()
         clf = AudioClassifier(
             architecture="snn", encoder=cfg.get("encoder", "multichannel"),
@@ -99,6 +116,7 @@ def main(argv: list[str] | None = None) -> int:
             "train_seconds": round(time.perf_counter() - t0, 1),
             "protocol": "fold 5 held out, one seed; the five fold table is the claim",
         }
+        row["run_dirs"] = [d.name for d in audit_run_dirs(before)]
         table["variants"].append(row)
         out.write_text(json.dumps(table, indent=1))
         print(f"[screen] {name}: val {row['val_accuracy']} test {row['test_accuracy']} "

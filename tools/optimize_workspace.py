@@ -94,6 +94,13 @@ def plan() -> dict[str, list[Path]]:
 
     classes["loose plots"] = sorted((ROOT / "runs").rglob("*.png"))
 
+    # experiment run dirs whose numbers are already in a summary table: the screen
+    # and the sweeps leave a 300 kB checkpoint behind per variant, and the JSON that
+    # was extracted from them is what anyone reads
+    classes["screen run dirs"] = sorted(
+        d for d in (ROOT / "runs").glob("snn_*") if (ROOT / "runs" / "accuracy_screen.json").exists()
+    )
+
     # build output that duplicates a source asset: public/media is a copy of the
     # film and poster, made by tools/build_site.py, and remade on the next build
     media = ROOT / "public" / "media"
