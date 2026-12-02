@@ -1,0 +1,363 @@
+{
+ "checkpoint": "runs/folds_mc/snn_fold5",
+ "fold": 5,
+ "clips": 50,
+ "file_accuracy": 0.34,
+ "stream_accuracy": 0.28,
+ "window_s": 1.0,
+ "overlap": 0.5,
+ "mean_winning_window_confidence": 0.5579,
+ "per_clip": [
+  {
+   "clip": "5-203128-A-0.wav",
+   "file": "dog",
+   "streamed": "dog",
+   "truth": "dog",
+   "windows": 5
+  },
+  {
+   "clip": "5-194930-A-1.wav",
+   "file": "rooster",
+   "streamed": "dog",
+   "truth": "rooster",
+   "windows": 5
+  },
+  {
+   "clip": "5-103415-A-2.wav",
+   "file": "pig",
+   "streamed": "cow",
+   "truth": "pig",
+   "windows": 4
+  },
+  {
+   "clip": "5-194899-A-3.wav",
+   "file": "coughing",
+   "streamed": "pig",
+   "truth": "cow",
+   "windows": 6
+  },
+  {
+   "clip": "5-156026-A-4.wav",
+   "file": "dog",
+   "streamed": "dog",
+   "truth": "frog",
+   "windows": 5
+  },
+  {
+   "clip": "5-169983-A-5.wav",
+   "file": "clock_tick",
+   "streamed": "hen",
+   "truth": "cat",
+   "windows": 4
+  },
+  {
+   "clip": "5-244315-A-6.wav",
+   "file": "hen",
+   "streamed": "hen",
+   "truth": "hen",
+   "windows": 3
+  },
+  {
+   "clip": "5-194932-A-7.wav",
+   "file": "snoring",
+   "streamed": "washing_machine",
+   "truth": "insects",
+   "windows": 4
+  },
+  {
+   "clip": "5-198891-A-8.wav",
+   "file": "hen",
+   "streamed": "chainsaw",
+   "truth": "sheep",
+   "windows": 7
+  },
+  {
+   "clip": "5-213836-A-9.wav",
+   "file": "crow",
+   "streamed": "crow",
+   "truth": "crow",
+   "windows": 5
+  },
+  {
+   "clip": "5-181766-A-10.wav",
+   "file": "brushing_teeth",
+   "streamed": "rain",
+   "truth": "rain",
+   "windows": 2
+  },
+  {
+   "clip": "5-200461-A-11.wav",
+   "file": "sea_waves",
+   "streamed": "vacuum_cleaner",
+   "truth": "sea_waves",
+   "windows": 3
+  },
+  {
+   "clip": "5-186924-A-12.wav",
+   "file": "washing_machine",
+   "streamed": "washing_machine",
+   "truth": "crackling_fire",
+   "windows": 1
+  },
+  {
+   "clip": "5-204352-A-13.wav",
+   "file": "crickets",
+   "streamed": "chirping_birds",
+   "truth": "crickets",
+   "windows": 3
+  },
+  {
+   "clip": "5-242490-A-14.wav",
+   "file": "chirping_birds",
+   "streamed": "chirping_birds",
+   "truth": "chirping_birds",
+   "windows": 3
+  },
+  {
+   "clip": "5-241846-A-15.wav",
+   "file": "can_opening",
+   "streamed": "crackling_fire",
+   "truth": "water_drops",
+   "windows": 7
+  },
+  {
+   "clip": "5-117773-A-16.wav",
+   "file": "wind",
+   "streamed": "wind",
+   "truth": "wind",
+   "windows": 1
+  },
+  {
+   "clip": "5-205589-A-17.wav",
+   "file": "pouring_water",
+   "streamed": "pouring_water",
+   "truth": "pouring_water",
+   "windows": 4
+  },
+  {
+   "clip": "5-156698-A-18.wav",
+   "file": "insects",
+   "streamed": "toilet_flush",
+   "truth": "toilet_flush",
+   "windows": 3
+  },
+  {
+   "clip": "5-156999-A-19.wav",
+   "file": "cow",
+   "streamed": "airplane",
+   "truth": "thunderstorm",
+   "windows": 6
+  },
+  {
+   "clip": "5-151085-A-20.wav",
+   "file": "crying_baby",
+   "streamed": "hand_saw",
+   "truth": "crying_baby",
+   "windows": 3
+  },
+  {
+   "clip": "5-187979-A-21.wav",
+   "file": "sneezing",
+   "streamed": "can_opening",
+   "truth": "sneezing",
+   "windows": 5
+  },
+  {
+   "clip": "5-209989-A-22.wav",
+   "file": "can_opening",
+   "streamed": "keyboard_typing",
+   "truth": "clapping",
+   "windows": 3
+  },
+  {
+   "clip": "5-213293-A-23.wav",
+   "file": "keyboard_typing",
+   "streamed": "hand_saw",
+   "truth": "breathing",
+   "windows": 3
+  },
+  {
+   "clip": "5-178997-A-24.wav",
+   "file": "footsteps",
+   "streamed": "pouring_water",
+   "truth": "coughing",
+   "windows": 6
+  },
+  {
+   "clip": "5-234263-A-25.wav",
+   "file": "door_wood_knock",
+   "streamed": "can_opening",
+   "truth": "footsteps",
+   "windows": 3
+  },
+  {
+   "clip": "5-171118-A-26.wav",
+   "file": "fireworks",
+   "streamed": "pig",
+   "truth": "laughing",
+   "windows": 5
+  },
+  {
+   "clip": "5-147297-A-27.wav",
+   "file": "keyboard_typing",
+   "streamed": "brushing_teeth",
+   "truth": "brushing_teeth",
+   "windows": 1
+  },
+  {
+   "clip": "5-216368-A-28.wav",
+   "file": "fireworks",
+   "streamed": "train",
+   "truth": "snoring",
+   "windows": 7
+  },
+  {
+   "clip": "5-204114-A-29.wav",
+   "file": "keyboard_typing",
+   "streamed": "keyboard_typing",
+   "truth": "drinking_sipping",
+   "windows": 4
+  },
+  {
+   "clip": "5-218980-A-30.wav",
+   "file": "door_wood_knock",
+   "streamed": "can_opening",
+   "truth": "door_wood_knock",
+   "windows": 4
+  },
+  {
+   "clip": "5-219318-A-31.wav",
+   "file": "mouse_click",
+   "streamed": "mouse_click",
+   "truth": "mouse_click",
+   "windows": 2
+  },
+  {
+   "clip": "5-205090-A-32.wav",
+   "file": "crackling_fire",
+   "streamed": "wind",
+   "truth": "keyboard_typing",
+   "windows": 6
+  },
+  {
+   "clip": "5-161270-A-33.wav",
+   "file": "fireworks",
+   "streamed": "train",
+   "truth": "door_wood_creaks",
+   "windows": 6
+  },
+  {
+   "clip": "5-221878-A-34.wav",
+   "file": "water_drops",
+   "streamed": "brushing_teeth",
+   "truth": "can_opening",
+   "windows": 6
+  },
+  {
+   "clip": "5-141683-A-35.wav",
+   "file": "wind",
+   "streamed": "wind",
+   "truth": "washing_machine",
+   "windows": 3
+  },
+  {
+   "clip": "5-182007-A-36.wav",
+   "file": "vacuum_cleaner",
+   "streamed": "vacuum_cleaner",
+   "truth": "vacuum_cleaner",
+   "windows": 2
+  },
+  {
+   "clip": "5-210612-A-37.wav",
+   "file": "clock_alarm",
+   "streamed": "clock_alarm",
+   "truth": "clock_alarm",
+   "windows": 1
+  },
+  {
+   "clip": "5-201194-A-38.wav",
+   "file": "door_wood_creaks",
+   "streamed": "door_wood_creaks",
+   "truth": "clock_tick",
+   "windows": 2
+  },
+  {
+   "clip": "5-221528-A-39.wav",
+   "file": "water_drops",
+   "streamed": "can_opening",
+   "truth": "glass_breaking",
+   "windows": 5
+  },
+  {
+   "clip": "5-177957-A-40.wav",
+   "file": "wind",
+   "streamed": "wind",
+   "truth": "helicopter",
+   "windows": 1
+  },
+  {
+   "clip": "5-170338-A-41.wav",
+   "file": "train",
+   "streamed": "helicopter",
+   "truth": "chainsaw",
+   "windows": 3
+  },
+  {
+   "clip": "5-117118-A-42.wav",
+   "file": "cow",
+   "streamed": "church_bells",
+   "truth": "siren",
+   "windows": 2
+  },
+  {
+   "clip": "5-179860-A-43.wav",
+   "file": "door_wood_knock",
+   "streamed": "can_opening",
+   "truth": "car_horn",
+   "windows": 5
+  },
+  {
+   "clip": "5-209992-A-44.wav",
+   "file": "wind",
+   "streamed": "helicopter",
+   "truth": "engine",
+   "windows": 3
+  },
+  {
+   "clip": "5-188796-A-45.wav",
+   "file": "helicopter",
+   "streamed": "train",
+   "truth": "train",
+   "windows": 3
+  },
+  {
+   "clip": "5-179294-A-46.wav",
+   "file": "sheep",
+   "streamed": "airplane",
+   "truth": "church_bells",
+   "windows": 3
+  },
+  {
+   "clip": "5-215445-A-47.wav",
+   "file": "airplane",
+   "streamed": "airplane",
+   "truth": "airplane",
+   "windows": 2
+  },
+  {
+   "clip": "5-160614-A-48.wav",
+   "file": "keyboard_typing",
+   "streamed": "footsteps",
+   "truth": "fireworks",
+   "windows": 6
+  },
+  {
+   "clip": "5-250258-A-49.wav",
+   "file": "hen",
+   "streamed": "footsteps",
+   "truth": "hand_saw",
+   "windows": 7
+  }
+ ],
+ "protocol": "held out fold, same clips as every other table; streaming is 1 s windows at 50 percent overlap with a confidence weighted majority vote, using Pipeline.with_window"
+}
