@@ -259,6 +259,79 @@
    "run_dirs": [
     "snn_population_20261201-044141"
    ]
+  },
+  {
+   "name": "fit192",
+   "hidden": [
+    192,
+    96
+   ],
+   "temporal_pooling": "last",
+   "neurons_per_channel": 8,
+   "lr": 0.003,
+   "epochs": 40,
+   "batch_size": 32,
+   "seed": 0,
+   "fold": 5,
+   "val_accuracy": 0.3925,
+   "val_macro_f1": 0.3624,
+   "test_accuracy": 0.365,
+   "test_macro_f1": 0.3381,
+   "parameters": 0,
+   "train_seconds": 629.3,
+   "protocol": "fold 5 held out, one seed; the five fold table is the claim",
+   "run_dirs": [
+    "snn_multichannel_20261202-104711"
+   ]
+  },
+  {
+   "name": "fit192_pop2",
+   "hidden": [
+    192,
+    96
+   ],
+   "encoder": "population",
+   "neurons_per_channel": 2,
+   "temporal_pooling": "last",
+   "lr": 0.003,
+   "epochs": 40,
+   "batch_size": 32,
+   "seed": 0,
+   "fold": 5,
+   "val_accuracy": 0.3725,
+   "val_macro_f1": 0.3481,
+   "test_accuracy": 0.29,
+   "test_macro_f1": 0.265,
+   "parameters": 0,
+   "train_seconds": 530.7,
+   "protocol": "fold 5 held out, one seed; the five fold table is the claim",
+   "run_dirs": [
+    "snn_population_20261202-105816"
+   ]
+  },
+  {
+   "name": "fit192_rate",
+   "hidden": [
+    192,
+    96
+   ],
+   "encoder": "rate",
+   "temporal_pooling": "last",
+   "lr": 0.003,
+   "epochs": 40,
+   "batch_size": 32,
+   "seed": 0,
+   "fold": 5,
+   "val_accuracy": 0.265,
+   "val_macro_f1": 0.2155,
+   "test_accuracy": 0.215,
+   "test_macro_f1": 0.1782,
+   "parameters": 0,
+   "train_seconds": 512.7,
+   "protocol": "fold 5 held out, one seed; the five fold table is the claim",
+   "run_dirs": [
+    "snn_rate_20261202-110706"
+   ]
   }
  ]
 }

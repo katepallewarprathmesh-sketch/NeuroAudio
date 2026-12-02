@@ -7,16 +7,50 @@
   "max_pre_inputs": 256
  },
  "geometry": {
-  "hidden": [
-   192,
-   96
-  ],
+  "hidden": {
+   "shipped": [
+    256,
+    128
+   ],
+   "fittable": [
+    192,
+    96
+   ]
+  },
   "classes": 50,
-  "note": "the shipped network's widths; the encoder width is the variable, because it sets the first layer's fan in"
+  "note": "shipped is what the fold checkpoints were trained at; fittable is the widest stack the array holds at the shipped encoder, and it was trained (fit192)"
  },
  "encoders": [
   {
    "encoder": "rate",
+   "geometry": "shipped",
+   "hidden": [
+    256,
+    128
+   ],
+   "knob": "default",
+   "encoder_neurons": 64,
+   "spikes_per_window": 3638,
+   "layer_synapses": [
+    16384,
+    32768,
+    6400
+   ],
+   "synapses": 55552,
+   "neurons": 434,
+   "cores": 14,
+   "fits_neurons": false,
+   "fits_synapses": false,
+   "fit_fraction": 1.13,
+   "pre_inputs_ok": true
+  },
+  {
+   "encoder": "rate",
+   "geometry": "fittable",
+   "hidden": [
+    192,
+    96
+   ],
    "knob": "default",
    "encoder_neurons": 64,
    "spikes_per_window": 3638,
@@ -35,6 +69,34 @@
   },
   {
    "encoder": "threshold",
+   "geometry": "shipped",
+   "hidden": [
+    256,
+    128
+   ],
+   "knob": "default",
+   "encoder_neurons": 64,
+   "spikes_per_window": 145,
+   "layer_synapses": [
+    16384,
+    32768,
+    6400
+   ],
+   "synapses": 55552,
+   "neurons": 434,
+   "cores": 14,
+   "fits_neurons": false,
+   "fits_synapses": false,
+   "fit_fraction": 1.13,
+   "pre_inputs_ok": true
+  },
+  {
+   "encoder": "threshold",
+   "geometry": "fittable",
+   "hidden": [
+    192,
+    96
+   ],
    "knob": "default",
    "encoder_neurons": 64,
    "spikes_per_window": 145,
@@ -53,6 +115,34 @@
   },
   {
    "encoder": "delta",
+   "geometry": "shipped",
+   "hidden": [
+    256,
+    128
+   ],
+   "knob": "default",
+   "encoder_neurons": 128,
+   "spikes_per_window": 6336,
+   "layer_synapses": [
+    32768,
+    32768,
+    6400
+   ],
+   "synapses": 71936,
+   "neurons": 434,
+   "cores": 14,
+   "fits_neurons": false,
+   "fits_synapses": false,
+   "fit_fraction": 1.464,
+   "pre_inputs_ok": true
+  },
+  {
+   "encoder": "delta",
+   "geometry": "fittable",
+   "hidden": [
+    192,
+    96
+   ],
    "knob": "default",
    "encoder_neurons": 128,
    "spikes_per_window": 6336,
@@ -72,6 +162,35 @@
   {
    "encoder": "multichannel",
    "power_neurons": 1,
+   "geometry": "shipped",
+   "hidden": [
+    256,
+    128
+   ],
+   "knob": "power_neurons=1",
+   "encoder_neurons": 320,
+   "spikes_per_window": 4676,
+   "layer_synapses": [
+    81920,
+    32768,
+    6400
+   ],
+   "synapses": 121088,
+   "neurons": 434,
+   "cores": 14,
+   "fits_neurons": false,
+   "fits_synapses": false,
+   "fit_fraction": 2.464,
+   "pre_inputs_ok": false
+  },
+  {
+   "encoder": "multichannel",
+   "power_neurons": 1,
+   "geometry": "fittable",
+   "hidden": [
+    192,
+    96
+   ],
    "knob": "power_neurons=1",
    "encoder_neurons": 320,
    "spikes_per_window": 4676,
@@ -91,6 +210,35 @@
   {
    "encoder": "multichannel",
    "power_neurons": 2,
+   "geometry": "shipped",
+   "hidden": [
+    256,
+    128
+   ],
+   "knob": "power_neurons=2",
+   "encoder_neurons": 384,
+   "spikes_per_window": 6589,
+   "layer_synapses": [
+    98304,
+    32768,
+    6400
+   ],
+   "synapses": 137472,
+   "neurons": 434,
+   "cores": 14,
+   "fits_neurons": false,
+   "fits_synapses": false,
+   "fit_fraction": 2.797,
+   "pre_inputs_ok": false
+  },
+  {
+   "encoder": "multichannel",
+   "power_neurons": 2,
+   "geometry": "fittable",
+   "hidden": [
+    192,
+    96
+   ],
    "knob": "power_neurons=2",
    "encoder_neurons": 384,
    "spikes_per_window": 6589,
@@ -110,6 +258,35 @@
   {
    "encoder": "multichannel",
    "power_neurons": 4,
+   "geometry": "shipped",
+   "hidden": [
+    256,
+    128
+   ],
+   "knob": "power_neurons=4",
+   "encoder_neurons": 512,
+   "spikes_per_window": 15521,
+   "layer_synapses": [
+    131072,
+    32768,
+    6400
+   ],
+   "synapses": 170240,
+   "neurons": 434,
+   "cores": 14,
+   "fits_neurons": false,
+   "fits_synapses": false,
+   "fit_fraction": 3.464,
+   "pre_inputs_ok": false
+  },
+  {
+   "encoder": "multichannel",
+   "power_neurons": 4,
+   "geometry": "fittable",
+   "hidden": [
+    192,
+    96
+   ],
    "knob": "power_neurons=4",
    "encoder_neurons": 512,
    "spikes_per_window": 15521,
@@ -129,6 +306,35 @@
   {
    "encoder": "population",
    "neurons_per_channel": 2,
+   "geometry": "shipped",
+   "hidden": [
+    256,
+    128
+   ],
+   "knob": "neurons_per_channel=2",
+   "encoder_neurons": 128,
+   "spikes_per_window": 739,
+   "layer_synapses": [
+    32768,
+    32768,
+    6400
+   ],
+   "synapses": 71936,
+   "neurons": 434,
+   "cores": 14,
+   "fits_neurons": false,
+   "fits_synapses": false,
+   "fit_fraction": 1.464,
+   "pre_inputs_ok": true
+  },
+  {
+   "encoder": "population",
+   "neurons_per_channel": 2,
+   "geometry": "fittable",
+   "hidden": [
+    192,
+    96
+   ],
    "knob": "neurons_per_channel=2",
    "encoder_neurons": 128,
    "spikes_per_window": 739,
@@ -148,6 +354,35 @@
   {
    "encoder": "population",
    "neurons_per_channel": 4,
+   "geometry": "shipped",
+   "hidden": [
+    256,
+    128
+   ],
+   "knob": "neurons_per_channel=4",
+   "encoder_neurons": 256,
+   "spikes_per_window": 7095,
+   "layer_synapses": [
+    65536,
+    32768,
+    6400
+   ],
+   "synapses": 104704,
+   "neurons": 434,
+   "cores": 14,
+   "fits_neurons": false,
+   "fits_synapses": false,
+   "fit_fraction": 2.13,
+   "pre_inputs_ok": true
+  },
+  {
+   "encoder": "population",
+   "neurons_per_channel": 4,
+   "geometry": "fittable",
+   "hidden": [
+    192,
+    96
+   ],
    "knob": "neurons_per_channel=4",
    "encoder_neurons": 256,
    "spikes_per_window": 7095,
@@ -167,6 +402,35 @@
   {
    "encoder": "population",
    "neurons_per_channel": 8,
+   "geometry": "shipped",
+   "hidden": [
+    256,
+    128
+   ],
+   "knob": "neurons_per_channel=8",
+   "encoder_neurons": 512,
+   "spikes_per_window": 16420,
+   "layer_synapses": [
+    131072,
+    32768,
+    6400
+   ],
+   "synapses": 170240,
+   "neurons": 434,
+   "cores": 14,
+   "fits_neurons": false,
+   "fits_synapses": false,
+   "fit_fraction": 3.464,
+   "pre_inputs_ok": false
+  },
+  {
+   "encoder": "population",
+   "neurons_per_channel": 8,
+   "geometry": "fittable",
+   "hidden": [
+    192,
+    96
+   ],
    "knob": "neurons_per_channel=8",
    "encoder_neurons": 512,
    "spikes_per_window": 16420,
@@ -185,6 +449,34 @@
   },
   {
    "encoder": "latency",
+   "geometry": "shipped",
+   "hidden": [
+    256,
+    128
+   ],
+   "knob": "default",
+   "encoder_neurons": 1024,
+   "spikes_per_window": 1024,
+   "layer_synapses": [
+    262144,
+    32768,
+    6400
+   ],
+   "synapses": 301312,
+   "neurons": 434,
+   "cores": 14,
+   "fits_neurons": false,
+   "fits_synapses": false,
+   "fit_fraction": 6.13,
+   "pre_inputs_ok": false
+  },
+  {
+   "encoder": "latency",
+   "geometry": "fittable",
+   "hidden": [
+    192,
+    96
+   ],
    "knob": "default",
    "encoder_neurons": 1024,
    "spikes_per_window": 1024,

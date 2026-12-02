@@ -76,6 +76,18 @@ VARIANTS: dict[str, dict] = {
     "pop2_plus":      {"encoder": "population", "neurons_per_channel": 2,
                        "temporal_pooling": "last", "lr": 3e-3,
                        "spike_dropout": 0.2, "label_smoothing": 0.1},
+    # trained at the size the array actually holds: (192, 96) with the shipped
+    # 8 per band encoder is 338 neurons, 47,808 synapses, 11 of 12 cores. Shrinking
+    # trained weights into it scores at chance (runs/pulsar_fit_mc_fold5.json), so
+    # this is the only way to learn what fitting costs.
+    "fit192":         {"hidden": (192, 96), "temporal_pooling": "last",
+                       "neurons_per_channel": 8, "lr": 3e-3},
+    # the same size, with the front ends the array can actually hold
+    # (runs/encoder_budget.json: 47,808 and 35,520 synapses against 49,152)
+    "fit192_pop2":    {"hidden": (192, 96), "encoder": "population",
+                       "neurons_per_channel": 2, "temporal_pooling": "last", "lr": 3e-3},
+    "fit192_rate":    {"hidden": (192, 96), "encoder": "rate",
+                       "temporal_pooling": "last", "lr": 3e-3},
 }
 
 

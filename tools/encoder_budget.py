@@ -30,8 +30,11 @@ sys.path.insert(0, str(ROOT))
 DATASHEET = {"neurons": 384, "synapses": 49_152, "cores": 12, "neurons_per_core": 32,
              "max_pre_inputs": 256}
 
-# the shipped geometry: two hidden layers and a 50 way readout
-HIDDEN = (192, 96)
+# two geometries, because they answer different questions:
+#   shipped     what the fold checkpoints were trained at, and it does not fit
+#   fittable    the widest stack the digital array holds at the shipped encoder,
+#               which was trained and measured (runs/accuracy_screen.json, fit192)
+GEOMETRIES = {"shipped": (256, 128), "fittable": (192, 96)}
 CLASSES = 50
 
 
@@ -40,6 +43,7 @@ def main(argv: list[str] | None = None) -> int:
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", default="runs/encoder_budget.json")
     ap.add_argument("--n-mels", type=int, default=64)
+    ap.add_argument("--geometry", default="shipped,fittable")
     args = ap.parse_args(argv)
 
     from neuroaudio._core.audio.features import build_extractor
@@ -52,6 +56,7 @@ def main(argv: list[str] | None = None) -> int:
     feats = extractor.extract_waveform(wave)
     batch = np.stack([feats] * 8)
 
+    geometries = [g.strip() for g in args.geometry.split(",") if g.strip()]
     rows = []
     # every encoder sizes itself differently: population coding has a neuron count
     # per channel, the multi-channel event encoder has a power population and a
@@ -68,32 +73,37 @@ def main(argv: list[str] | None = None) -> int:
         enc.fit(batch)
         spikes = enc.encode(batch[0])
         width = int(enc.num_neurons)
-        fan = [width, HIDDEN[0], HIDDEN[1]]
-        posts = [HIDDEN[0], HIDDEN[1], CLASSES]
-        layer_synapses = [f * p for f, p in zip(fan, posts)]
-        total = sum(layer_synapses)
-        neurons = sum(posts)
-        rows.append({
-            "encoder": name, **extra,
-            "knob": ", ".join(f"{k}={v}" for k, v in extra.items()) or "default",
-            "encoder_neurons": width,
-            "spikes_per_window": int(spikes.sum()),
-            "layer_synapses": layer_synapses,
-            "synapses": total,
-            "neurons": neurons,
-            "cores": -(-neurons // DATASHEET["neurons_per_core"]),
-            "fits_neurons": neurons <= DATASHEET["neurons"],
-            "fits_synapses": total <= DATASHEET["synapses"],
-            "fit_fraction": round(total / DATASHEET["synapses"], 3),
-            "pre_inputs_ok": max(fan) <= DATASHEET["max_pre_inputs"],
-        })
+        for geom in geometries:
+            hidden = GEOMETRIES[geom]
+            fan = [width, hidden[0], hidden[1]]
+            posts = [hidden[0], hidden[1], CLASSES]
+            layer_synapses = [f * p for f, p in zip(fan, posts)]
+            total = sum(layer_synapses)
+            neurons = sum(posts)
+            rows.append({
+                "encoder": name, **extra, "geometry": geom,
+                "hidden": list(hidden),
+                "knob": ", ".join(f"{k}={v}" for k, v in extra.items()) or "default",
+                "encoder_neurons": width,
+                "spikes_per_window": int(spikes.sum()),
+                "layer_synapses": layer_synapses,
+                "synapses": total,
+                "neurons": neurons,
+                "cores": -(-neurons // DATASHEET["neurons_per_core"]),
+                "fits_neurons": neurons <= DATASHEET["neurons"],
+                "fits_synapses": total <= DATASHEET["synapses"],
+                "fit_fraction": round(total / DATASHEET["synapses"], 3),
+                "pre_inputs_ok": max(fan) <= DATASHEET["max_pre_inputs"],
+            })
 
     out = ROOT / args.out
     out.write_text(json.dumps({
         "datasheet": DATASHEET,
-        "geometry": {"hidden": list(HIDDEN), "classes": CLASSES,
-                     "note": "the shipped network's widths; the encoder width is the "
-                             "variable, because it sets the first layer's fan in"},
+        "geometry": {"hidden": {k: list(v) for k, v in GEOMETRIES.items()},
+                     "classes": CLASSES,
+                     "note": "shipped is what the fold checkpoints were trained at; "
+                             "fittable is the widest stack the array holds at the "
+                             "shipped encoder, and it was trained (fit192)"},
         "encoders": rows,
         "reading": ("an encoder of w neurons costs w * hidden[0] synapses in the first "
                     "layer. At the shipped widths, a 512 neuron encoder needs 98,304 "
@@ -101,11 +111,11 @@ def main(argv: list[str] | None = None) -> int:
                     "neuron encoder, not to the shipped one."),
     }, indent=1))
 
-    print(f"{'encoder':<28}{'neurons':>8}{'spikes':>9}{'synapses':>10}{'fit':>7}")
+    print(f"{'encoder':<26}{'geom':>10}{'neurons':>8}{'synapses':>10}{'cores':>6}{'fit':>5}")
     for r in rows:
         tag = f"{r['encoder']} {r['knob']}"
-        print(f"{tag:<28}{r['encoder_neurons']:>8}{r['spikes_per_window']:>9}"
-              f"{r['synapses']:>10}{'yes' if r['fits_synapses'] else 'no':>7}")
+        print(f"{tag:<26}{r['geometry']:>10}{r['neurons']:>8}{r['synapses']:>10}"
+              f"{r['cores']:>6}{'yes' if r['fits_synapses'] else 'no':>5}")
     print(f"\nwrote {out}")
     return 0
 
