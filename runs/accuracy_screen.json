@@ -332,6 +332,82 @@
    "run_dirs": [
     "snn_rate_20261202-110706"
    ]
+  },
+  {
+   "name": "talamo_qs",
+   "feature": "mfcc",
+   "n_mfcc": 32,
+   "n_mels": 128,
+   "temporal_pooling": "last",
+   "neurons_per_channel": 8,
+   "lr": 0.003,
+   "epochs": 40,
+   "batch_size": 32,
+   "seed": 0,
+   "fold": 5,
+   "val_accuracy": 0.435,
+   "val_macro_f1": 0.4107,
+   "test_accuracy": 0.3925,
+   "test_macro_f1": 0.3739,
+   "parameters": 0,
+   "train_seconds": 649.5,
+   "protocol": "fold 5 held out, one seed; the five fold table is the claim",
+   "run_dirs": [
+    "snn_multichannel_20261202-132525"
+   ]
+  },
+  {
+   "name": "talamo_if",
+   "feature": "mfcc",
+   "n_mfcc": 32,
+   "n_mels": 128,
+   "encoder": "threshold",
+   "hidden": [
+    192,
+    128
+   ],
+   "temporal_pooling": "last",
+   "lr": 0.003,
+   "epochs": 40,
+   "batch_size": 32,
+   "seed": 0,
+   "fold": 5,
+   "val_accuracy": 0.0975,
+   "val_macro_f1": 0.0759,
+   "test_accuracy": 0.095,
+   "test_macro_f1": 0.0794,
+   "parameters": 0,
+   "train_seconds": 532.9,
+   "protocol": "fold 5 held out, one seed; the five fold table is the claim",
+   "run_dirs": [
+    "snn_threshold_20261202-133629"
+   ]
+  },
+  {
+   "name": "talamo_fit",
+   "feature": "mfcc",
+   "n_mfcc": 32,
+   "n_mels": 128,
+   "hidden": [
+    192,
+    128
+   ],
+   "temporal_pooling": "last",
+   "lr": 0.003,
+   "epochs": 40,
+   "batch_size": 32,
+   "seed": 0,
+   "fold": 5,
+   "val_accuracy": 0.455,
+   "val_macro_f1": 0.4267,
+   "test_accuracy": 0.3875,
+   "test_macro_f1": 0.3694,
+   "parameters": 0,
+   "train_seconds": 574.5,
+   "protocol": "fold 5 held out, one seed; the five fold table is the claim",
+   "run_dirs": [
+    "snn_multichannel_20261202-134556"
+   ]
   }
  ]
 }

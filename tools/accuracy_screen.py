@@ -40,6 +40,20 @@ VARIANTS: dict[str, dict] = {
     "mean":   {"temporal_pooling": "mean", "neurons_per_channel": 8, "lr": 3e-3},
     # half the input neurons: fewer synapses, and a coarser place code
     "npc4":   {"temporal_pooling": "last", "neurons_per_channel": 4, "lr": 3e-3},
+    # the geometry Talamo's own quickstart uses: MFCC, 32 coefficients, n_mels 128,
+    # n_fft 512, hop 512, 22050 Hz, an integrate and fire encoder, a max rate
+    # decoder. Trained on the same fold here so the comparison is like for like.
+    "talamo_qs":  {"feature": "mfcc", "n_mfcc": 32, "n_mels": 128,
+                   "temporal_pooling": "last", "neurons_per_channel": 8, "lr": 3e-3},
+    # the same features with Talamo's own encoder family (integrate and fire, one
+    # neuron per channel) at the widest geometry that still fits the array:
+    # 32 x 192 + 192 x 128 + 128 x 50 = 37,120 synapses, 370 neurons, 12 cores
+    "talamo_if":  {"feature": "mfcc", "n_mfcc": 32, "n_mels": 128, "encoder": "threshold",
+                   "hidden": (192, 128), "temporal_pooling": "last", "lr": 3e-3},
+    # and the one that would ship: their front end geometry, our encoder, at the
+    # width the array holds: 128 x 192 + 192 x 128 + 128 x 50 = 55,168 synapses
+    "talamo_fit": {"feature": "mfcc", "n_mfcc": 32, "n_mels": 128,
+                   "hidden": (192, 128), "temporal_pooling": "last", "lr": 3e-3},
     # both of the above
     "mean_npc4": {"temporal_pooling": "mean", "neurons_per_channel": 4, "lr": 3e-3},
     # gentler steps with a longer schedule
@@ -139,7 +153,8 @@ def main(argv: list[str] | None = None) -> int:
         t0 = time.perf_counter()
         clf = AudioClassifier(
             architecture="snn", encoder=cfg.get("encoder", "multichannel"),
-            feature="logmel",
+            feature=cfg.get("feature", "logmel"), n_mfcc=cfg.get("n_mfcc", 40),
+            n_mels=cfg.get("n_mels", 64),
             transform=cfg.get("transform", "none"),
             hidden=tuple(cfg.get("hidden", (256, 128))), steps=100,
             time_slices=4,
